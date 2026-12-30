@@ -142,6 +142,16 @@ h1{margin:0;font-size:clamp(32px,5vw,52px);font-weight:900;line-height:1.05;text
 .row{display:flex;gap:22px}
 .box .btn{width:88px;height:88px}.box .btn svg{width:52px;height:52px}
 #fx{position:fixed;inset:0;pointer-events:none;z-index:30;width:100%;height:100%}
+/* перехід між сценаріями: квадрат, більший за екран у будь-якому положенні, накриває сцену й відкриває наступну */
+.pere{position:fixed;inset:0;z-index:25;overflow:hidden;touch-action:none;--m:calc(max(100vw,100vh) + 60px)}
+.pere .pan{position:absolute;left:50%;top:50%;width:var(--m);height:var(--m);margin:calc(var(--m)/-2) 0 0 calc(var(--m)/-2);transform:var(--a);transition:transform .85s cubic-bezier(.45,.05,.4,1);will-change:transform}
+.pere .pan.half{width:calc(var(--m)/2)}.pere .pan.r{margin-left:0}
+.pere .pan svg{width:100%;height:100%;display:block;overflow:visible}
+.pere.in .pan{transform:none}.pere.out .pan{transform:var(--z)}
+.pere .who{position:absolute;left:50%;top:47%;width:78vmin;height:78vmin;margin:-39vmin 0 0 -39vmin;transform:translateY(90vh);transition:transform .5s ease-out .35s}.pere.in .who{transform:none}.pere.out .who{transform:translateY(90vh);transition:transform .4s ease-in}
+.pere .who svg{width:100%;height:100%;overflow:visible}.pere .wv{transform-box:fill-box;transform-origin:50% 100%;animation:wv .7s ease-in-out infinite alternate}@keyframes wv{from{transform:rotate(-5deg)}to{transform:rotate(5deg)}}
+.pere.red .pan,.pere.red .who{transition:none;transform:none!important}.pere.red{opacity:0;transition:opacity .6s}.pere.red.in{opacity:1}.pere.red.out{opacity:0}.pere.red *{animation:none}
+.pere .btn{position:absolute;z-index:2}
 @keyframes fade{from{opacity:0}}
 @keyframes popin{from{transform:scale(.4);opacity:0}}
 @media (max-width:600px){.btn{width:56px;height:56px}.btn svg{width:34px;height:34px}.target svg{width:46px;height:46px}.target{font-size:18px;padding-right:14px}.stars svg{width:20px;height:20px}.bar{gap:8px;padding:8px 10px;min-height:72px}.sw{width:46px;height:46px}.pal{grid-template-columns:repeat(6,46px)}}
@@ -1378,7 +1388,7 @@ const voLoad=f=>Promise.race([voGet(f).then(b=>b&&new Promise((ok,no)=>{const p=
 function voPre(...t){if(!voOn)return;const id=++preId,q=[...new Set(t.flat().flatMap(x=>sents(x||'')).map(voOf).filter(f=>f&&!voRaw.has(f)))];const next=()=>{if(id===preId&&q.length)voGet(q.shift()).then(next)};setTimeout(next,500)}
 let voLost=null;
 function hush(){voId++;voBusy=false;voLost=null;const s=voSrc;voSrc=null;try{s&&s.stop()}catch(e){}if(!voOn)try{speechSynthesis.cancel()}catch(e){}}
-function say(t,cb){if(!voOn)return sayTTS(t,cb);hush();voPlay(sents(t).map(voOf).filter(Boolean),cb,2500+t.length*110)}
+function say(t,cb){if(/Емм/.test(t||''))emN++;if(!voOn)return sayTTS(t,cb);hush();voPlay(sents(t).map(voOf).filter(Boolean),cb,2500+t.length*110)}
 // cb приходить завжди: кінець запису, новіша фраза, зламаний звук (≈1 с) або межа часу
 function voPlay(q,cb,max){const id=voId;let fin=false;const end=()=>{if(id===voId)voBusy=false;if(!fin){fin=true;cb&&cb()}};voBusy=q.length>0;if(cb)setTimeout(end,max);
   q.forEach(voGet);const next=()=>{if(id!==voId)return end();const f=q.shift();if(!f)return end();voLoad(f).then(b=>{const a=A();if(id!==voId)return end();if(!b||!a)return next();
@@ -1442,9 +1452,54 @@ addEventListener('orientationchange',()=>{loseAll();try{scrollTo(0,0)}catch(e){}
 ['gesturestart','gesturechange','contextmenu','dragstart'].forEach(t=>document.addEventListener(t,e=>e.preventDefault(),{passive:false}));
 document.addEventListener('touchstart',e=>{const x=e.changedTouches[0].clientX;if((x<24||x>innerWidth-24)&&e.target.closest?.('.stage,.dp,.cbox'))e.preventDefault()},{passive:false});   // край екрана: жест «назад» у Safari
 app.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(b&&act[b.dataset.a])act[b.dataset.a](b)});
-function go(v,arg){if(cleanup){cleanup();cleanup=null}document.querySelectorAll('.over,.flyer').forEach(o=>o.remove());hush();act={home:()=>{sfx.pop();go('home')}};state={v,arg};app.dataset.v=v;app.style.setProperty('--vc',v==='cat'&&CATS[arg]?CATS[arg].c:'#FFD27A');VIEWS[v](arg)}
+function go(v,arg){if(!pereOwn)pereEnd();emN=pereOwn&&pereIm?1:0;if(cleanup){cleanup();cleanup=null}document.querySelectorAll('.over,.flyer').forEach(o=>o.remove());hush();act={home:()=>{sfx.pop();go('home')}};state={v,arg};app.dataset.v=v;app.style.setProperty('--vc',v==='cat'&&CATS[arg]?CATS[arg].c:'#FFD27A');VIEWS[v](arg)}
 function overlay(html,onBtn){const o=document.createElement('div');o.className='over';o.innerHTML=`<div class="box">${html}</div>`;o.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;sfx.pop();o.remove();onBtn(b.dataset.a)});document.body.appendChild(o);return o}
-function celebrate(text,next,back){sfx.fan();rain();say(text);const o=overlay(`<svg viewBox="0 0 100 100" width="120" height="120"><path d="${STAR}" fill="#FFD23F" stroke="${D}" stroke-width="4" stroke-linejoin="round"/>${E(43,53,.9)}${E(57,53,.9)}${L('M43 61 Q50 68 57 61',2.5)}</svg><div class="big">${text}</div><div class="row">${B('back',IC.back,'Вибрати іншу')}${B('next',IC.next,'Далі','nx')}</div><div class="auto"><i></i></div>`,a=>a==='next'?next():back());setTimeout(()=>{if(o.isConnected){o.remove();next()}},5500)}
+/* ---------- перемога: радість у самій сцені → перехід → наступний сценарій; без вікон і кнопок посередині ----------
+   Ознака для тестів і коду: <body data-pere="radist|perekhid">; зникає, коли новий сценарій відкрито. */
+let pereN=0,pereOwn=false,pereIm=false,emN=0,emLast='';
+const EMMA={any:['Еммо, а що буде далі?','Еммо, спробуємо разом?'],
+  next:{doctor:['Лікарко Еммо, до тебе пацієнт!','Лікарко Еммо, хто там наступний?'],teeth:['Еммо, у когось знову болить зубчик!','Еммо, а що буде далі?'],party:['Еммо, прийдеш до нас на свято?','Еммо, а що буде далі?'],aqua:['Еммо, допоможеш нам?','Еммо, а що буде далі?'],cars:['Водійко Еммо, поїхали далі?','Еммо, а що буде далі?'],numbers:['Еммо, порахуємо ще?','Еммо, а що буде далі?']},
+  hi:{doctor:'Лікарко Еммо, допоможеш мені?',teeth:'Еммо, подивишся на мій зубчик?'},
+  thx:{doctor:'З тобою не страшно, Еммо!',teeth:'Дякую, зубна лікарко Еммо!',party:'Ти така дбайлива, Еммо!',aqua:'Ти така дбайлива, Еммо!'},wow:'Ого, Еммо, ти вже так багато вмієш!'};
+// фраза з ім'ям: лише записана, не та сама двічі поспіль, не щоразу; у сценаріях, які самі кличуть Емму, — менше
+const emKey=()=>state.v+':'+(state.arg??''),emOwn=k=>(store.get('emma-imia',{})[k]||0);
+const emma=(list,room,p)=>{if(emN>=room||Math.random()>p)return'';const L=list.filter(x=>x!==emLast&&(!voOn||voOf(x)));if(!L.length)return'';return emLast=pick(L)};
+function pereEnd(){pereN++;delete document.body.dataset.pere;document.querySelectorAll('.pere').forEach(e=>e.remove())}
+/* «мішечок»: спершу те, у що ще не грала; скінчилось — заново, без повтору підряд. Пам'ятає між запусками */
+const bagSee=(g,x)=>{const M=store.get('emma-mish',{}),L=M[g]||[];if(!L.includes(x)){M[g]=[...L,x];store.set('emma-mish',M)}};
+const bagNext=(g,all,cur)=>{if(all.length<2)return all[0];const M=store.get('emma-mish',{}),L=all.filter(x=>x!==cur&&!(M[g]||[]).includes(x));if(L.length)return pick(L);M[g]=cur==null?[]:[cur];store.set('emma-mish',M);return pick(all.filter(x=>x!==cur))};
+function celebrate(text,next,back,g=''){pereEnd();const n=++pereN,ok=()=>n===pereN,at=(f,ms)=>setTimeout(()=>{if(ok())f()},ms),t0=now(),k=emKey();
+  document.body.dataset.pere='radist';act.sound=()=>{};{const q=$('#pr');if(q){q.textContent=text;for(let z=parseFloat(getComputedStyle(q).fontSize);z>13&&q.scrollWidth>q.clientWidth;)q.style.fontSize=--z+'px'}}sfx.fan();rain();
+  const own=emN-(pereIm?1:0),M=store.get('emma-imia',{});if((M[k]||0)<own){M[k]=own;store.set('emma-imia',M)}
+  const thx=/Емм/.test(text)?'':emma([EMMA.thx[g]||EMMA.wow],2,.5),nx=emOwn(next.k||'')<2?emma(EMMA.next[g]||EMMA.any,9,thx?.45:.75):'';
+  if(nx&&voOf(nx))voGet(voOf(nx));
+  say(text+(thx?' '+thx:''),()=>at(()=>quiet(()=>ok()&&pereGo(g,nx,next,back,ok,at),9000),Math.max(350,3000-(now()-t0))))}
+function pereGo(g,nx,next,back,ok,at){document.body.dataset.pere='perekhid';
+  const o=document.createElement('div');o.className='pere'+(reduced?' red':'');o.innerHTML=pereArt(g);
+  const b0=app.querySelector('[data-a=back],[data-a=home]');if(b0){const r=b0.getBoundingClientRect(),b=b0.cloneNode(true);b.style.cssText=`left:${r.x}px;top:${r.y}px`;b.dataset.a='back';o.appendChild(b)}
+  o.addEventListener('click',e=>{if(!e.target.closest('button'))return;sfx.pop();pereEnd();back()});
+  document.body.appendChild(o);o.getBoundingClientRect();o.classList.add('in');noise(.7,900,.05);
+  let shut=false,said=!nx;const swap=()=>{if(!shut||!said||!ok())return;said=false;
+    pereOwn=true;pereIm=!!nx;try{next()}finally{pereOwn=false}
+    if(!ok())return;requestAnimationFrame(()=>requestAnimationFrame(()=>{o.classList.remove('in');o.classList.add('out')}));
+    at(()=>{o.remove();delete document.body.dataset.pere},950)};
+  at(()=>{shut=true;swap()},1150);
+  if(nx)say(nx,()=>at(()=>{said=true;swap()},/\?$/.test(nx)?650:150))}
+/* малюнки переходу; квадрат 1000×1000, посередині 390×390 видно на кожному екрані */
+const pan=(a,z,h,c='')=>`<div class="pan ${c}" style="--a:${a};--z:${z}"><svg viewBox="0 0 ${c?500:1000} 1000">${ink(h)}</svg></div>`,LR=['translateX(-140%)','translateX(140%)'],RL=[LR[1],LR[0]];
+const pereArt=g=>{const st=(c,w=5)=>`stroke="${c}" stroke-width="${w}" stroke-linejoin="round" stroke-linecap="round"`;
+  if(g==='doctor'){const door=m=>`<rect x="-4" y="-40" width="508" height="1080" fill="#7CCFD0"/><rect x="${m?30:70}" y="40" width="400" height="920" rx="26" fill="#93DCDB" ${st('#4FA9AE',5)}/><rect x="${m?70:110}" y="300" width="320" height="230" rx="22" fill="#E3F8FB" ${st('#4FA9AE',7)}/><path d="M${m?92:132} 500 L${m?230:270} 316 H${m?300:340} L${m?160:200} 516 H${m?92:132}Z" fill="#fff" fill-opacity=".75"/><rect x="${m?0:488}" y="-40" width="12" height="1080" fill="#3F979D"/><rect x="${m?30:440}" y="560" width="28" height="110" rx="14" fill="#FFF3C9" ${st('#C79A3C',4)}/>`,cr=x=>`<circle cx="${x}" cy="180" r="74" fill="#fff" ${st('#4FA9AE',5)}/><path d="M${x-16} 130 h32 v34 h34 v32 h-34 v34 h-32 v-34 h-34 v-32 h34Z" fill="#F0525F"/>`;
+    return pan('translateX(-110%)','translateX(-110%)',door(0)+cr(260),'half')+pan('translateX(110%)','translateX(110%)',door(1)+cr(240),'half r')+`<div class="who"><svg viewBox="-120 -90 240 240"><g class="wv">${ink(hero(pick(['bear','cat','fox','rabbit','unicorn']),{}).svg)}</g></svg></div>`}
+  if(g==='teeth'){const bub=(x,y,r)=>`<circle cx="${x}" cy="${y}" r="${r}" fill="#F4FBFF" ${st('#A9CFE4',4)}/><path d="M${f1(x-r*.7)} ${f1(y+r*.35)} Q${x} ${f1(y+r*1.05)} ${f1(x+r*.75)} ${f1(y+r*.25)} Q${f1(x+r*.5)} ${f1(y+r*.92)} ${x} ${f1(y+r*.92)} Q${f1(x-r*.55)} ${f1(y+r*.9)} ${f1(x-r*.7)} ${f1(y+r*.35)}Z" fill="#8FBEDB" fill-opacity=".35"/><ellipse cx="${f1(x-r*.35)}" cy="${f1(y-r*.42)}" rx="${f1(r*.24)}" ry="${f1(r*.14)}" transform="rotate(-35 ${f1(x-r*.35)} ${f1(y-r*.42)})" fill="#fff"/>`;
+    return pan(...LR,`<rect x="-60" y="-60" width="1120" height="1120" fill="#DDF1FB"/>${[...Array(26)].map((_,i)=>bub(i%2?1040+i%3*34:-40-i%3*34,-40+(i>>1)*88,74+i%4*14)).join('')}${[...Array(36)].map((_,i)=>bub(60+(i%6)*176+(Math.floor(i/6)%2)*80,70+Math.floor(i/6)*172,58+i*7%5*11)).join('')}<g transform="translate(560 470) rotate(24) scale(2.1)">${cast('<path d="M-72 0 H60 Q96 6 120 18 L320 58 Q344 66 338 86 L110 56 Q80 50 50 36 H-55Z"/>',6,16,.2)}<path d="M52 -2 Q90 4 120 18 L320 58 Q344 66 338 86 Q332 102 310 98 L110 56 Q80 50 50 34Z" fill="#FF7FB0" ${st('#C04A7C',4)}/>${[-60,-38,-16,6,28].map((x,j)=>`<rect x="${x}" y="-40" width="22" height="46" rx="6" fill="${j%2?'#fff':'#B8F0D0'}" ${st('#7DB79A',3)}/>`).join('')}<rect x="-72" y="0" width="132" height="36" rx="17" fill="#FF7FB0" ${st('#C04A7C',4)}/>${lit('M-58 7 H44 Q82 14 116 26 L112 31 Q80 20 44 14 H-58Z',.6)}</g>`)}
+  if(g==='party'){const C=['#FF6B6B','#FFD23F','#4CC9F0','#7BC950','#C77DFF','#FF9F1C','#FF6B9A'];
+    return pan('translateY(140%)','translateY(-140%)',`<rect x="-60" y="-60" width="1120" height="1120" fill="#FFE3EF"/>${[...Array(48)].map((_,i)=>{const r=Math.floor(i/8),x=20+(i%8)*138+(r%2)*66,y=-60+r*220;return balloon(f1(x),y,C[(i*3+r)%7],1.75)}).join('')}`)}
+  if(g==='aqua'){const wv=(y,a,c)=>`<path d="M-80 ${y} ${[...Array(6)].map(()=>`q50 ${-a} 100 0 t100 0`).join(' ')} V1700 H-80Z" fill="${c}"/>`;
+    return pan('translateY(140%)','translateY(140%)',wv(-150,60,'#A9E6F7')+wv(-90,54,'#6FCDEB')+wv(-30,48,'#45B4DE')+`${[...Array(26)].map((_,i)=>{const x=40+i*197%940,y=60+i*311%900,r=14+i%5*9;return `<circle cx="${x}" cy="${y}" r="${r}" fill="#fff" fill-opacity=".25" ${st('#C9F1FF',4)}/><circle cx="${f1(x-r*.35)}" cy="${f1(y-r*.35)}" r="${f1(r*.22)}" fill="#fff"/>`}).join('')}${[['fish',360,440,2.3],['turtle',650,560,2.3],['octopus',480,690,1.9],['crab',250,640,1.7],['fish',760,370,1.6]].map(([d,x,y,k])=>`<g transform="translate(${x} ${y})">${cen(d,k)}</g>`).join('')}`)}
+  if(g==='cars'){const W=['cat','bear','bunny','dog','duck','fox'].filter(q=>ART[q]);
+    return pan(...RL,`<rect x="-150" y="-60" width="1300" height="1000" rx="110" fill="#FFC93C" ${st('#C98A17',9)}/>${shd('M-150 760 H1150 V830 Q1150 940 1040 940 H-40 Q-150 940 -150 830Z',.1)}<rect x="-150" y="640" width="1300" height="46" fill="#fff"/><path d="M-150 640 H1150 M-150 686 H1150" ${st('#C98A17',5)}/>${[0,1,2,3,4].map(i=>{const x=-62+i*230;return `<rect x="${x}" y="290" width="200" height="270" rx="34" fill="#BFEFFF" ${st('#8A6420',8)}/><g transform="translate(${x+100} 460)">${cen(W[i%W.length],1.6)}</g><path d="M${x+18} 330 Q${x+18} 306 ${x+42} 306 H${x+110} L${x+36} 430 H${x+18}Z" fill="#fff" fill-opacity=".5"/>`}).join('')}${[90,500,910].map(x=>`<circle cx="${x}" cy="930" r="105" fill="#4A4550" ${st('#2F2A36',8)}/><circle cx="${x}" cy="930" r="50" fill="#FFF3B0" ${st('#C98A17',6)}/>`).join('')}<path d="M-150 40 H1150" ${st('#fff',16)} stroke-opacity=".5"/><rect x="-60" y="1030" width="1120" height="60" fill="#7E8596"/>`)}
+  const pufs=c=>[...Array(16)].map((_,i)=>`<circle cx="${i%2?1000:0}" cy="${-40+(i>>1)*150}" r="${120+i%3*26}" fill="#fff" ${c}/>`).join('');
+  return pan(...LR,`${pufs(st('#A8CFEA',14))}${pufs('stroke="none"')}<rect x="0" y="-60" width="1000" height="1120" fill="#fff"/>${[...Array(18)].map((_,i)=>{const x=60+i*271%900,y=60+i*193%900;return `<path d="M${x} ${y} q24 -40 58 -12 q38 -18 44 20" fill="none" ${st('#DCEDF8',11)}/>`}).join('')}<g transform="translate(500 500) scale(2.3)">${E(-26,-8,2)}${E(26,-8,2)}${pathS('M-20 16 Q0 36 20 16','#4A3B52',5,'stroke-linecap="round"')}<circle cx="-50" cy="12" r="12" fill="#FFB3C6"/><circle cx="50" cy="12" r="12" fill="#FFB3C6"/></g>${[[290,330,'#FFD23F'],[720,350,'#FF9FC0'],[330,690,'#8FD6A0'],[690,680,'#9CC9FF']].map(([x,y,c])=>`<path d="${starP(x,y,42)}" fill="${c}" ${st(dk(c,.25),5)}/>`).join('')}`)};
 function fly(g,id,card){if(reduced){card.classList.add('got');return}const r=g.getBoundingClientRect(),c=card.getBoundingClientRect(),sz=Math.max(40,Math.min(r.width,r.height));const d=document.createElement('div');d.className='flyer';d.style.cssText=`left:${r.x+r.width/2-sz/2}px;top:${r.y+r.height/2-sz/2}px;width:${sz}px;height:${sz}px`;d.innerHTML=`<svg viewBox="-6 -6 112 112">${itemG(id)}</svg>`;document.body.appendChild(d);requestAnimationFrame(()=>requestAnimationFrame(()=>{d.style.transform=`translate(${c.x+c.width/2-(r.x+r.width/2)}px,${c.y+c.height/2-(r.y+r.height/2)}px) scale(${c.width/sz})`}));setTimeout(()=>{d.remove();card.classList.add('got');sfx.snap()},1000)}
 function darkLines(root){root.querySelectorAll('.sh').forEach(el=>el.remove());root.querySelectorAll('[data-w]').forEach(el=>el.setAttribute('stroke',D))}
 function lineArt(root){darkLines(root);root.querySelectorAll('g [fill]').forEach(el=>{if(!el.classList.contains('k')&&el.getAttribute('fill')!=='none'){el.setAttribute('fill','#fff');el.classList.add('reg')}})}
@@ -1462,7 +1517,7 @@ VIEWS.scenes=()=>{
   act.s=b=>{sfx.pop();go('search',b.dataset.k)};
 };
 VIEWS.search=sid=>{
-  const S=SCENES[sid];if(!S)return go('scenes');
+  const S=SCENES[sid];if(!S)return go('scenes');bagSee('search',sid);
   const SW=S.w||1200,SH=S.h||800,N=S.count||5;
   app.innerHTML=bar(B('back',IC.back,'Інша картинка'),'<div class="prompt" id="pr"></div>',B('sound',IC.speak,'Повторити'))+`<div class="stage">${sceneSVG(sid,{u:'live',live:true})}</div><div class="finds" id="fd"></div>`;
   act.back=()=>{sfx.pop();go('scenes')};
@@ -1494,10 +1549,10 @@ VIEWS.search=sid=>{
     if(i>=0&&!got.has(id)){
       busy=true;area(0);clearTimeout(hintT);g.classList.remove('hint');replay(g);g.classList.add('yes');sfx.ding();burst(e.clientX,e.clientY,28);got.add(id);cards[i].classList.remove('cur');fly(g,id,cards[i]);
       const after=()=>{if(off)return;g.classList.remove('yes');busy=false;if(got.size>=order.length){pr.textContent='Ура!';done()}else{cur=order.findIndex(x=>!got.has(x));ask()}};
-      say(`${pick(PRAISE)} ${A.say||''}`,()=>setTimeout(after,300));
+      say(`${pick(emN?PRAISE.filter(x=>!/Емм/.test(x)):PRAISE)} ${A.say||''}`,()=>setTimeout(after,300));
     }else{replay(g);g.classList.add('wig');sfx.boop();say(A.say||`Це ${A.n}!`);setTimeout(()=>g.classList.remove('wig'),550);if(started&&++miss===2)area(1)}
   });
-  function done(){const ids=Object.keys(SCENES),left=S.items.filter(it=>!asked.has(it.id)).length,next=left>=N?sid:ids[(ids.indexOf(sid)+1)%ids.length];celebrate('Ура! Ти все знайшла!',()=>go('search',next),()=>go('scenes'))}
+  function done(){busy=true;celebrate('Ура! Ти все знайшла!',()=>go('search',bagNext('search',Object.keys(SCENES),sid)),()=>go('scenes'))}
   // повернули екран: загадане, що опинилось за краєм, міняємо на видиме
   const ro=new ResizeObserver(()=>{fitView();const v=seen(),free=shuffle(v.filter(id=>!order.includes(id)));let re=false;
     order.forEach((id,i)=>{if(got.has(id)||v.includes(id)||!free.length)return;const n=free.pop();el(id)?.classList.remove('hint');asked.delete(id);asked.add(n);order[i]=n;cards[i].setAttribute('aria-label',ART[n].n);cards[i].firstElementChild.innerHTML=itemG(n);if(i===cur)re=true});
@@ -1674,7 +1729,7 @@ function edge(p,x0,y0,x1,y1,t,S){if(!t){p.lineTo(x1,y1);return}const dx=x1-x0,dy
   p.lineTo(...P(.35,0));p.bezierCurveTo(...P(.42,0),...P(.42,.06),...P(.38,.1));p.bezierCurveTo(...P(.3,.18),...P(.36,.26),...P(.5,.26));p.bezierCurveTo(...P(.64,.26),...P(.7,.18),...P(.62,.1));p.bezierCurveTo(...P(.58,.06),...P(.58,0),...P(.65,0));p.lineTo(x1,y1)}
 function piecePath(ox,oy,w,h,t,S){const p=new Path2D();p.moveTo(ox,oy);edge(p,ox,oy,ox+w,oy,t[0],S);edge(p,ox+w,oy,ox+w,oy+h,t[1],S);edge(p,ox+w,oy+h,ox,oy+h,t[2],S);edge(p,ox,oy+h,ox,oy,t[3],S);p.closePath();return p}
 VIEWS.puzzle=i=>{
-  const P=PUZ[i];if(!P)return go('puzzles');
+  const P=PUZ[i];if(!P)return go('puzzles');bagSee('puzzle',+i);
   const G=SIZES[store.get('emma-puz',0)]||SIZES[0];
   app.innerHTML=bar(B('back',IC.back,'Інший пазл'),'',B('sound',IC.speak,'Підказка'))+`<div class="stage" id="ps"></div>`;
   act.back=()=>{sfx.pop();go('puzzles')};act.sound=()=>say('Збери картинку!');
@@ -1719,7 +1774,7 @@ VIEWS.puzzle=i=>{
     {const W=ps.clientWidth,Ht=ps.clientHeight,g=geo;pc.x=Math.min(Math.max(pc.x,-g.pad-g.cw*.4),W-g.pad-g.cw*.6);pc.y=Math.min(Math.max(pc.y,-g.pad-g.ch*.4),Ht-g.pad-g.ch*.6);place(pc)}   // за край екрана шматочок не зникає
     const near2=Math.hypot(pc.x-pc.tx,pc.y-pc.ty)<geo.S*.38;lastP=pc;if(!near2&&Math.hypot(pc.x-d.x0,pc.y-d.y0)>20)miss++;
     if(near2||e.type==='pointerup'&&now()-pT>=10000){pT=now();miss=0;lastP=null;pc.x=pc.tx;pc.y=pc.ty;pc.ok=true;locked.add(pc.idx);pc.el.style.transition='transform .15s';place(pc);pc.el.classList.add('ok');pc.paint(0);pc.z=1;pc.el.style.zIndex=1;sfx.snap();const r=ps.getBoundingClientRect();burst(r.left+pc.tx+geo.pad+geo.cw/2,r.top+pc.ty+geo.pad+geo.ch/2,14);
-      if(locked.size===G.c*G.r){finished=true;doneT=setTimeout(()=>{build();celebrate('Ура! Пазл готовий!',()=>go('puzzle',(i+1)%PUZ.length),()=>go('puzzles'))},450)}}};
+      if(locked.size===G.c*G.r){finished=true;doneT=setTimeout(()=>{build();celebrate('Ура! Пазл готовий!',()=>go('puzzle',bagNext('puzzle',PUZ.map((_,q)=>q),+i)),()=>go('puzzles'))},450)}}};
   ps.addEventListener('pointerup',drop);ps.addEventListener('pointercancel',drop);
   // 2 промахи або 4 с паузи — пульсують шматочок і його місце; після 10 с без поступу відпущений шматочок сам лягає на місце
   let pT=now(),miss=0,lastP=null,rk='';
@@ -1817,7 +1872,9 @@ function mk(id,right=''){
   const G={svg,root,p:null,W:1200,H:750,on:true,text:'',tool:null,help:null,todo:null,layout:null,bg:null};
   act.back=()=>{sfx.pop();upFrom(id)};
   act.sound=()=>{say(G.text);demo()};
-  G.ask=(t,quiet)=>{G.text=t;pr.textContent=t;if(!quiet)say(t);hN=0;fresh=true;idle()};
+  G.ask=(t,quiet)=>{G.text=t;pr.textContent=t;if(!quiet)hello(t);hN=0;fresh=true;idle()};
+  // з меню до пацієнта: інколи він спершу кличе Емму, пауза — і завдання
+  let met=pereOwn||!EMMA.hi[id];const hello=t=>{const h=met||!voOn||/Емм/.test(t)||emOwn(emKey())>1?'':emma([EMMA.hi[id]],1,.6);met=true;if(!h)return say(t);say(h,()=>{const v=voId;G.later(()=>{if(v===voId&&G.text===t)say(t)},700)})};
   G.later=(f,ms)=>{const t=setTimeout(()=>{T.delete(t);if(G.on)f()},ms);T.add(t);return t};
   G.quiet=f=>quiet(()=>{if(G.on)f()});
   G.say=(t,cb)=>say(t,cb&&(()=>{if(G.on)cb()}));
@@ -1849,7 +1906,7 @@ function mk(id,right=''){
   G.scene=(bg,lay)=>{G.bg=bg;G.layout=lay;G.p=null;fit()};
   // крок рахується один раз, навіть якщо екран повернули й дію повторили до переходу
   G.next=(f,ms)=>{if(G.pend)return;G.pend=true;G.later(()=>G.quiet(()=>{G.pend=false;hN=0;f();idle()}),ms)};
-  G.win=(t,ms=700)=>{if(G.done)return;G.help=null;G.done=true;G.later(()=>G.quiet(()=>celebrate(t,()=>go(id,nextScen(id,state.arg)),()=>upFrom(id))),ms)};
+  G.win=(t,ms=700)=>{if(G.done)return;G.help=null;G.done=true;G.later(()=>G.quiet(()=>celebrate(t,planNext(id),()=>upFrom(id),id)),ms)};
   const fit=()=>{const w=stage.clientWidth,h=stage.clientHeight;if(!w||!h||!G.layout)return;const p=w/h<1;if(p===G.p)return geo();sync=true;G.p=p;G.W=p?800:1200;G.H=p?1000:750;for(const v of [svg,bgEl])v.setAttribute('viewBox',`0 0 ${G.W} ${G.H}`);geo();bgEl.innerHTML=ink(G.bg(p));G.layout(p)};
   // екран → сцена; матрицю рахуємо на початку дотику й після зміни розміру, а не на кожен рух
   let inv=null;const geo=()=>{const m=svg.getScreenCTM();if(m)inv=m.inverse()};
@@ -1909,8 +1966,10 @@ function mk(id,right=''){
   const hitN=(e,tool)=>{const el=e.target.closest('.dg');if(el||e.pointerType==='mouse')return el&&el.__n;let best=null,bd=tool?12:24,bc=1e9;
     for(const q of root.querySelectorAll('.dg')){const n=q.__n;if(!n||!n.kind||q.style.display==='none'||q.style.pointerEvents==='none')continue;const r=q.getBoundingClientRect(),X=e.clientX,Y=e.clientY,d=Math.hypot(Math.max(r.left-X,0,X-r.right),Math.max(r.top-Y,0,Y-r.bottom)),c=Math.hypot(X-r.x-r.width/2,Y-r.y-r.height/2);if(d<bd-.5||(d<=bd&&c<bc)){best=n;bd=Math.min(bd,d);bc=c}}return best};
   const take=(d,p)=>{const o=toolOf();if(o&&o!==d)o.wait=true;d.wait=false;d.q=p;const t=d.tool;t.n.tw=0;t.n.x=p.x;t.n.y=p.y;t.n.draw()};
+  // після перемоги сцена ще жива: торкнулась героя — підстрибнув, зірочки; завдання вже не змінюється
+  let jT=0;const joy=e=>{if(now()-jT<140)return;jT=now();let q=e.target;while(q&&q!==svg&&!(q.__n&&q.parentNode===root))q=q.parentNode;const n=q&&q.__n,r=n&&q.getBoundingClientRect();if(n&&!n.gone&&r.width<innerWidth*.7)n.play('yes');burst(e.clientX,e.clientY,8);tone(660+Math.random()*260,.12,'sine',.1)};
   svg.addEventListener('pointerdown',e=>{
-    if(!G.on||G.done||e.button>0)return;geo();if(!inv)return;fresh=false;const p=ptXY(e.clientX,e.clientY),tl=G.tool&&G.tool.n.kind!=='wait'?G.tool:null,n=hitN(e,tl),touch=e.pointerType==='touch';fp={...p,on:true};if(!tl)topEl.innerHTML='';
+    if(!G.on||e.button>0)return;if(G.done)return joy(e);geo();if(!inv)return;fresh=false;const p=ptXY(e.clientX,e.clientY),tl=G.tool&&G.tool.n.kind!=='wait'?G.tool:null,n=hitN(e,tl),touch=e.pointerType==='touch';fp={...p,on:true};if(!tl)topEl.innerHTML='';
     if(rescue(p,n))return;if(n&&n.kind==='tap'){n.h(n,p);return}
     if(n&&n.kind==='drag'){for(const [k,d] of live)if(d.n===n){if(!still(d))return;live.delete(k)}
       e.preventDefault();n.tw=0;live.set(e.pointerId,{n,t:targets().filter(t=>isDrag(t)&&dst(t,n.home)<t.r+30).sort((a,b)=>dst(a,n.home)-dst(b,n.home))[0],dx:n.x-p.x,dy:n.y-p.y,p0:p,far:0,m:now(),c:[e.clientX,e.clientY]});n.s*=1.04;n.draw();n.fly({s:n.home.s*(n.h.lift||1.12),oy:touch?px(14):0},90);tone(520,.07,'sine',.12);if(touch)try{navigator.vibrate?.(8)}catch(_){}}   // піднявся над пальцем
@@ -2115,7 +2174,7 @@ VIEWS.trace=i=>{
       if(fin){ball.show(false);end.show(false);return}
       const b=pos(k,t),e=pos(k,len[k]);ball.x=b[0];ball.y=b[1];ball.draw();end.x=e[0];end.y=e[1];end.draw();end.show(len[k]>6&&t<len[k]-10)};
     const next=()=>{sfx.snap();G.star(...pos(k,len[k]),10);k++;t=0;hold=false;
-      if(k>=st.length){fin=true;const s=new Set(store.get('emma-abc',[]));s.add(ch);store.set('emma-abc',[...s]);draw();say(word1);pic.play('yes');G.done=true;G.help=null;G.later(()=>G.quiet(()=>celebrate(`${ch} — ${word}!`,()=>go('trace',(i+1)%ABC.length),()=>go('letters'))),2300)}else{draw();ball.play('wig')}};
+      if(k>=st.length){fin=true;const s=new Set(store.get('emma-abc',[]));s.add(ch);store.set('emma-abc',[...s]);draw();say(word1);pic.play('yes');G.done=true;G.help=null;G.later(()=>G.quiet(()=>celebrate(`${ch} — ${word}!`,()=>go('trace',(i+1)%ABC.length),()=>go('letters'),'letters')),2300)}else{draw();ball.play('wig')}};
     let hold=false;
     // кулька їде лише вперед і лише поблизу пальця: перескочити на інший штрих не вийде
     const mv=q=>{if(fin||!hold)return;if(len[k]<6){next();return}
@@ -2356,7 +2415,7 @@ VIEWS.doctor=()=>{
         G.tool={n:cot,move:(q,d)=>{let hit=0;ds.forEach((n,i)=>{if(S.dirt[i]>0&&near(n,q.x,q.y,82*hs)){hit=1;S.dirt[i]=Math.max(0,S.dirt[i]-d/330);if(S.dirt[i]<.12){S.dirt[i]=0;sfx.snap();G.star(n.x,n.y,12)}n.upd()}});if(hit)rubS(1500,.06);if(!S.dirt.some(Boolean)){G.tool=null;cot.fly(cot.home,350);G.next(nextStep,500)}}};
         G.todo=()=>ds.map((n,i)=>({x:n.x,y:n.y,r:44*hs,v:S.dirt[i]})).filter(t=>t.v>0);G.help=()=>{const i=S.dirt.findIndex(v=>v>0);return i<0?null:{x:ds[i].x-50,y:ds[i].y,x2:ds[i].x+50,y2:ds[i].y,rub:1}};
       }else if(S.step===1){
-        let left=Math.round((S.red-.4)*10);const MED=[[-34,-34],[30,-44],[-4,-6],[34,14],[-34,28],[8,52]],md=()=>{while(meds.length<6-left){const [a,b]=MED[meds.length];meds.push(G.add('<path d="M-15 3 Q-17 -12 0 -14 Q17 -12 15 4 Q12 16 0 16 Q-12 16 -15 3Z" fill="#9FE08A" stroke="#5DA62B" stroke-width="3"/><ellipse cx="-5" cy="-6" rx="4.5" ry="3" fill="#fff" fill-opacity=".85"/>',{x:wx+a*hs,y:wy+b*hs,s:hs}))}meds.forEach(n=>n.el.style.pointerEvents='none')},meds=[];md();spr.el.parentNode.appendChild(spr.el);G.tool={n:spr,move:(q,d)=>{const t=performance.now();if(!near({x:q.x-30,y:q.y},wx,wy,190)||t-(G.lp||0)<240)return;G.lp=t;left--;noise(.2,4200,.12);
+        let left=Math.round((S.red-.4)*10);const MED=[[-34,-34],[30,-44],[-4,-6],[34,14],[-34,28],[8,52]],md=()=>{while(meds.length<Math.min(6,6-left)){const [a,b]=MED[meds.length];meds.push(G.add('<path d="M-15 3 Q-17 -12 0 -14 Q17 -12 15 4 Q12 16 0 16 Q-12 16 -15 3Z" fill="#9FE08A" stroke="#5DA62B" stroke-width="3"/><ellipse cx="-5" cy="-6" rx="4.5" ry="3" fill="#fff" fill-opacity=".85"/>',{x:wx+a*hs,y:wy+b*hs,s:hs}))}meds.forEach(n=>n.el.style.pointerEvents='none')},meds=[];md();spr.el.parentNode.appendChild(spr.el);G.tool={n:spr,move:(q,d)=>{const t=performance.now();if(!near({x:q.x-30,y:q.y},wx,wy,190)||t-(G.lp||0)<240)return;G.lp=t;left--;noise(.2,4200,.12);
           for(let j=0;j<5;j++){const b=G.add('<circle r="9" fill="#9FE08A" stroke="#5DA62B" stroke-width="3"/>',{x:q.x-70,y:q.y-20});b.fly({x:wx+rnd(-60,60),y:wy+rnd(-70,70),s:.4},380,()=>b.del())}
           S.red=.4+left*.1;wound.el.style.opacity=S.red;md();if(left<=0){G.tool=null;spr.fly(spr.home,350);G.next(nextStep,700)}}};
         G.todo=()=>left>0?[{x:wx,y:wy,r:78*hs,v:left/6}]:[];G.help=()=>({x:spr.x,y:spr.y,x2:wx+60,y2:wy});
@@ -2427,7 +2486,9 @@ VIEWS.cat=k=>{
 const more=(g,...a)=>(SCEN[g]??=[]).push(...a);
 const many=id=>(SCEN[id]||[]).length>1;
 function upFrom(id){many(id)&&state.arg!=null?go(id):go('cat',CATOF(id))}
-const nextScen=(id,a)=>{const L=SCEN[id];if(!L||a==null)return a;const i=L.findIndex(q=>q.id===a);return i<0?a:L[(i+1)%L.length].id};
+const planNext=id=>{const L=SCEN[id];if(!L)return()=>go(id,state.arg);const a=bagNext(id,L.map(q=>q.id),state.arg);
+  if(id==='letters'&&a==='base'){bagSee(id,a);const s=new Set(store.get('emma-abc',[])),i=ABC.findIndex(q=>!s.has(q[0]));return()=>go('trace',Math.max(0,i))}   // «Веди кульку» — одразу літера, а не вибір
+  const f=()=>go(id,a);f.k=id+':'+a;return f};
 const V0={...VIEWS};
 more('teeth',{id:'base',n:'Мікроби',c:GAMES.teeth.c,svg:GAMES.teeth.svg,run:()=>V0.teeth()});
 more('doctor',{id:'base',n:'Подряпина',c:GAMES.doctor.c,svg:GAMES.doctor.svg,run:()=>{store.set('emma-doc',0);V0.doctor()}},
@@ -2440,7 +2501,7 @@ more('sort',{id:'base',n:'Однакові',c:GAMES.sort.c,svg:GAMES.sort.svg,ru
 more('cars',{id:'base',n:'Дороги',c:GAMES.cars.c,svg:GAMES.cars.svg,run:()=>V0.cars()});
 /*ZBIRKA*//*KINETS-ZBIRKY*/
 Object.keys(SCEN).forEach(id=>{VIEWS[id]=a=>{
-  const L=SCEN[id],q=L.find(z=>z.id===a)||(L.length<2?L[0]:null);if(q){state.arg=q.id;return q.run()}
+  const L=SCEN[id],q=L.find(z=>z.id===a)||(L.length<2?L[0]:null);if(q){state.arg=q.id;bagSee(id,q.id);return q.run()}
   state.arg=undefined;
   app.innerHTML=bar(B('back',IC.back,'Інші ігри'),`<h1>${GAMES[id].n}</h1>`,'<span class="sp"></span>')+`<div class="home scn"><div class="tiles sc">${L.map(z=>tileBtn(z.n,z.c,typeof z.svg==='function'?z.svg():z.svg,'s',z.id)).join('')}</div></div>`;
   act.back=()=>{sfx.pop();go('cat',CATOF(id))};
