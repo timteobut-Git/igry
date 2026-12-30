@@ -53,7 +53,9 @@ h1{margin:0;font-size:clamp(32px,5vw,52px);font-weight:900;line-height:1.05;text
 .it.wig .rx{animation:wig .5s}
 .it.yes .rx{animation:yay 1s}
 .it.hint .rx{animation:hint 1.2s ease-in-out infinite}
-.front{pointer-events:none}
+.front,.rng{pointer-events:none}
+.rng circle{fill:none;transform-box:fill-box;transform-origin:50% 50%;animation:rng 1.3s ease-in-out infinite}.rng .sf circle{animation-duration:1.8s;opacity:.8}
+@keyframes rng{0%,to{transform:scale(.93)}50%{transform:scale(1.07)}}@media(prefers-reduced-motion:reduce){.rng circle{animation:none}}
 @keyframes wig{20%{transform:rotate(-6deg)}40%{transform:rotate(5deg)}60%{transform:rotate(-3deg)}80%{transform:rotate(1.5deg)}}
 @keyframes yay{25%{transform:translateY(-12%) scaleY(1.04)}50%{transform:scaleY(.93) scaleX(1.04)}70%{transform:translateY(-4%)}100%{transform:none}}
 .bob,.float,.swim,.sway,.jump,.stand{transform-box:fill-box;transform-origin:50% 100%}
@@ -130,6 +132,8 @@ h1{margin:0;font-size:clamp(32px,5vw,52px);font-weight:900;line-height:1.05;text
 #ps{touch-action:none}
 .board{position:absolute;left:0;top:0;border-radius:6px}
 .pc{position:absolute;left:0;top:0;will-change:transform}   /* тінь намальовано в самому шматочку: CSS-фільтр гальмує */
+.pzr{position:absolute;box-sizing:border-box;border-radius:22%;border:5px solid #FFB81F;box-shadow:0 0 0 4px rgba(255,255,255,.85),inset 0 0 0 3px rgba(255,255,255,.7);pointer-events:none;z-index:99999;animation:rng 1.3s ease-in-out infinite}
+.area{pointer-events:none;fill:#FFF6C8;fill-opacity:.34;stroke:#FFB81F;stroke-width:6;stroke-opacity:.9;transform-box:fill-box;transform-origin:50% 50%;animation:rng 2s ease-in-out infinite}@media(prefers-reduced-motion:reduce){.pzr,.area{animation:none}}
 .pc.gone{opacity:0;transition:opacity .5s}
 
 .over{position:fixed;inset:0;display:grid;place-items:center;background:rgba(31,35,64,.35);z-index:20;animation:fade .3s}
@@ -1411,12 +1415,13 @@ let act={},cleanup=null,state={v:'home'};
 /* ---------- дотики ----------
    Кнопки спрацьовують від «відпустили палець на кнопці», а не від click: Safari не дає click, коли на екрані лежить ще один палець.
    PT — пальці на екрані. Загублений (поворот, системний жест, згортання) звіряємо з touches і закриваємо pointercancel: предмет вертається додому. */
-const PT=new Map(),PR=new Map();let lastUp=-1e9,lastScr=-1e9;
+const PT=new Map(),PR=new Map();let lastUp=-1e9,scr={t:-1e9,el:null};
 const now=()=>performance.now();
 const scrollBox=el=>{for(let p=el.parentElement;p&&p!==document.body;p=p.parentElement){const y=p.scrollHeight>p.clientHeight+2,x=p.scrollWidth>p.clientWidth+2;if(x||y){const c=getComputedStyle(p);if(y&&/auto|scroll/.test(c.overflowY)||x&&/auto|scroll/.test(c.overflowX))return p}}return null};
 const unpress=id=>{const q=PR.get(id);if(q){PR.delete(id);q.el.classList.remove('prs')}return q};
 addEventListener('pointerdown',e=>{if(e.button>0)return;PT.set(e.pointerId,{x:e.clientX,y:e.clientY,t:now(),m:0,el:e.target,touch:e.pointerType==='touch'});
-  const el=e.target.closest?.('button,#av');if(!el||now()-lastScr<90)return;PR.set(e.pointerId,{el,x:e.clientX,y:e.clientY,t:now(),sc:scrollBox(el)});el.classList.add('prs')},true);
+  const el=e.target.closest?.('button,#av');if(!el||(e.pointerType==='touch'&&now()-scr.t<90&&scr.el?.contains?.(el)))return;   // дотик, що лише спиняє гортання списку
+  PR.set(e.pointerId,{el,x:e.clientX,y:e.clientY,t:now(),sc:scrollBox(el)});el.classList.add('prs')},true);
 addEventListener('pointermove',e=>{const p=PT.get(e.pointerId);if(!p)return;if(!p.touch&&!e.buttons&&e.isTrusted){loseP(e.pointerId);return}
   if(Math.hypot(e.clientX-p.x,e.clientY-p.y)>3)p.m=now();p.x=e.clientX;p.y=e.clientY;const q=PR.get(e.pointerId);if(q&&q.sc&&Math.hypot(p.x-q.x,p.y-q.y)>12)unpress(e.pointerId)},true);
 addEventListener('pointerup',e=>{PT.delete(e.pointerId);lastUp=now();const q=unpress(e.pointerId);if(!q||!q.el.isConnected)return;
@@ -1426,7 +1431,7 @@ addEventListener('pointerup',e=>{PT.delete(e.pointerId);lastUp=now();const q=unp
   q.el.dispatchEvent(new MouseEvent('click',{bubbles:true,cancelable:true}))},true);
 addEventListener('pointercancel',e=>{PT.delete(e.pointerId);unpress(e.pointerId)},true);
 addEventListener('click',e=>{if(e.isTrusted&&e.detail>0&&now()-lastUp<800){e.stopImmediatePropagation();e.preventDefault()}},true);   // той самий дотик удруге
-addEventListener('scroll',()=>{lastScr=now()},{capture:true,passive:true});
+addEventListener('scroll',e=>{scr={t:now(),el:e.target}},{capture:true,passive:true});
 function loseP(id){const p=PT.get(id);PT.delete(id);unpress(id);const el=p&&p.el.isConnected?p.el:document.querySelector('svg.gm,#ps,#pc,#cc,#cv');el?.dispatchEvent(new PointerEvent('pointercancel',{pointerId:id,bubbles:true,pointerType:p?.touch?'touch':'mouse'}))}
 const loseAll=()=>[...PT].forEach(([id,p])=>p.touch&&loseP(id));
 const checkT=e=>{const T=[...e.touches].map(t=>[t.clientX,t.clientY]),t0=now();setTimeout(()=>{const L=[...PT].filter(([,p])=>p.touch&&p.t<=t0),x=L.length-T.length;
@@ -1470,13 +1475,15 @@ VIEWS.search=sid=>{
   const seen=()=>S.items.filter(it=>it.x-30*it.s>=x0&&it.x+30*it.s<=x0+vw).map(i=>i.id),vis=seen();
   let pool=vis.filter(id=>!asked.has(id));if(pool.length<N){asked.clear();pool=vis}
   const order=shuffle(pool).slice(0,N);order.forEach(id=>asked.add(id));
-  const got=new Set();let cur=0,busy=false,hintT=0,off=false,started=false;
+  const got=new Set();let cur=0,busy=false,hintT=0,arT=0,miss=0,off=false,started=false;
   fd.innerHTML=order.map((id,i)=>`<button class="fc" data-a="fc" data-i="${i}" aria-label="${ART[id].n}"><svg viewBox="-6 -6 112 112">${itemG(id)}</svg>${IC.check}</button>`).join('');
   const cards=[...fd.children];
   const el=id=>svg.querySelector(`.it[data-id="${id}"]`);
   const q=()=>`Знайди ${ART[order[cur]].a}!`;
   const mark=()=>cards.forEach((c,i)=>c.classList.toggle('cur',i===cur&&!got.has(order[i])));
-  const ask=()=>{svg.querySelectorAll('.hint').forEach(g=>g.classList.remove('hint'));pr.textContent=q();mark();say(q());clearTimeout(hintT);hintT=setTimeout(()=>el(order[cur])?.classList.add('hint'),S.hint||9000)};
+  const ask=()=>{svg.querySelectorAll('.hint').forEach(g=>g.classList.remove('hint'));pr.textContent=q();mark();say(q());area(0);miss=0;clearTimeout(hintT);clearTimeout(arT);arT=setTimeout(area,Math.min(5500,(S.hint||9000)*.6),1);hintT=setTimeout(()=>el(order[cur])?.classList.add('hint'),S.hint||9000)};
+  // після паузи чи двох промахів м'яко світиться ділянка, де сховався предмет (він не в самій середині)
+  const area=on=>{clearTimeout(arT);svg.querySelector('.area')?.remove();const it=on&&!off&&!busy&&S.items.find(q=>q.id===order[cur]);if(!it)return;const c=document.createElementNS('http://www.w3.org/2000/svg','circle'),r=Math.max(105,it.s*50+50),a=Math.random()*6.28;for(const [k,v] of Object.entries({class:'area',cx:f1(it.x+Math.cos(a)*30),cy:f1(it.y+Math.sin(a)*30),r}))c.setAttribute(k,v);svg.appendChild(c)};
   const replay=g=>{g.classList.remove('wig','yes');g.getBoundingClientRect()};
   act.fc=b=>{const i=+b.dataset.i;if(busy||got.has(order[i]))return;cur=i;sfx.pop();ask()};
   act.sound=()=>{if(got.size<order.length)say(q())};
@@ -1485,10 +1492,10 @@ VIEWS.search=sid=>{
     if(w&&g!==w){const r=w.getBoundingClientRect(),mx=Math.max(0,(56-r.width)/2),my=Math.max(0,(56-r.height)/2);if(e.clientX>r.left-mx&&e.clientX<r.right+mx&&e.clientY>r.top-my&&e.clientY<r.bottom+my&&(mx||my))g=w}   // дрібне можна влучити поруч
     if(!g)return;const id=g.dataset.id,A=ART[id],i=order.indexOf(id);
     if(i>=0&&!got.has(id)){
-      busy=true;clearTimeout(hintT);g.classList.remove('hint');replay(g);g.classList.add('yes');sfx.ding();burst(e.clientX,e.clientY,28);got.add(id);cards[i].classList.remove('cur');fly(g,id,cards[i]);
+      busy=true;area(0);clearTimeout(hintT);g.classList.remove('hint');replay(g);g.classList.add('yes');sfx.ding();burst(e.clientX,e.clientY,28);got.add(id);cards[i].classList.remove('cur');fly(g,id,cards[i]);
       const after=()=>{if(off)return;g.classList.remove('yes');busy=false;if(got.size>=order.length){pr.textContent='Ура!';done()}else{cur=order.findIndex(x=>!got.has(x));ask()}};
       say(`${pick(PRAISE)} ${A.say||''}`,()=>setTimeout(after,300));
-    }else{replay(g);g.classList.add('wig');sfx.boop();say(A.say||`Це ${A.n}!`);setTimeout(()=>g.classList.remove('wig'),550)}
+    }else{replay(g);g.classList.add('wig');sfx.boop();say(A.say||`Це ${A.n}!`);setTimeout(()=>g.classList.remove('wig'),550);if(started&&++miss===2)area(1)}
   });
   function done(){const ids=Object.keys(SCENES),left=S.items.filter(it=>!asked.has(it.id)).length,next=left>=N?sid:ids[(ids.indexOf(sid)+1)%ids.length];celebrate('Ура! Ти все знайшла!',()=>go('search',next),()=>go('scenes'))}
   // повернули екран: загадане, що опинилось за краєм, міняємо на видиме
@@ -1496,7 +1503,7 @@ VIEWS.search=sid=>{
     order.forEach((id,i)=>{if(got.has(id)||v.includes(id)||!free.length)return;const n=free.pop();el(id)?.classList.remove('hint');asked.delete(id);asked.add(n);order[i]=n;cards[i].setAttribute('aria-label',ART[n].n);cards[i].firstElementChild.innerHTML=itemG(n);if(i===cur)re=true});
     if(re&&started&&!busy)ask()});ro.observe(stage);
   mark();const t0=setTimeout(()=>{started=true;ask()},350);voPre(order.map(id=>[`Знайди ${ART[id].a}!`,ART[id].say]).flat(),PRAISE,'Ура! Ти все знайшла!');
-  cleanup=()=>{off=true;clearTimeout(hintT);clearTimeout(t0);ro.disconnect()};
+  cleanup=()=>{off=true;clearTimeout(hintT);clearTimeout(arT);clearTimeout(t0);ro.disconnect()};
 };
 
 /* ---------- Розмальовки ---------- */
@@ -1706,16 +1713,21 @@ VIEWS.puzzle=i=>{
   const hit=(x,y)=>{const g=geo;return pieces.filter(p=>!p.ok&&![...held.values()].some(d=>d.pc===p&&now()-d.m<180)).sort((a,b)=>b.z-a.z).find(p=>{const lx=x-p.x,ly=y-p.y,m=10;return (lx>g.pad-m&&lx<g.pad+g.cw+m&&ly>g.pad-m&&ly<g.pad+g.ch+m)||hc.isPointInPath(p.path,lx,ly)})};
   const at=e=>{const r=ps.getBoundingClientRect();return{x:e.clientX-r.left,y:e.clientY-r.top}};
   // кожен палець тримає свій шматочок; шматочок під нерухомим пальцем забирає новий дотик
-  ps.addEventListener('pointerdown',e=>{if(!geo||finished)return;const p=at(e),pc=hit(p.x,p.y);if(!pc)return;e.preventDefault();for(const [k,d] of held)if(d.pc===pc)held.delete(k);held.set(e.pointerId,{pc,dx:p.x-pc.x,dy:p.y-pc.y,m:now()});pc.z=++z;pc.el.style.zIndex=pc.z;pc.el.style.transition='';pc.el.classList.add('lift');pc.up=1;pc.paint(2);place(pc);try{ps.setPointerCapture(e.pointerId)}catch(_){}tone(520,.07,'sine',.12)});
+  ps.addEventListener('pointerdown',e=>{if(!geo||finished)return;const p=at(e),pc=hit(p.x,p.y);if(!pc)return;e.preventDefault();for(const [k,d] of held)if(d.pc===pc)held.delete(k);held.set(e.pointerId,{pc,x0:pc.x,y0:pc.y,dx:p.x-pc.x,dy:p.y-pc.y,m:now()});pc.z=++z;pc.el.style.zIndex=pc.z;pc.el.style.transition='';pc.el.classList.add('lift');pc.up=1;pc.paint(2);place(pc);try{ps.setPointerCapture(e.pointerId)}catch(_){}tone(520,.07,'sine',.12)});
   ps.addEventListener('pointermove',e=>{const d=held.get(e.pointerId);if(!d)return;const p=at(e),pc=d.pc,x=p.x-d.dx,y=p.y-d.dy;if(Math.hypot(x-pc.x,y-pc.y)>2)d.m=now();pc.x=x;pc.y=y;place(pc)});
   const drop=e=>{const d=held.get(e.pointerId);if(!d)return;held.delete(e.pointerId);const pc=d.pc;pc.el.classList.remove('lift');pc.up=0;pc.paint(1);place(pc);
     {const W=ps.clientWidth,Ht=ps.clientHeight,g=geo;pc.x=Math.min(Math.max(pc.x,-g.pad-g.cw*.4),W-g.pad-g.cw*.6);pc.y=Math.min(Math.max(pc.y,-g.pad-g.ch*.4),Ht-g.pad-g.ch*.6);place(pc)}   // за край екрана шматочок не зникає
-    if(Math.hypot(pc.x-pc.tx,pc.y-pc.ty)<geo.S*.38){pc.x=pc.tx;pc.y=pc.ty;pc.ok=true;locked.add(pc.idx);pc.el.style.transition='transform .15s';place(pc);pc.el.classList.add('ok');pc.paint(0);pc.z=1;pc.el.style.zIndex=1;sfx.snap();const r=ps.getBoundingClientRect();burst(r.left+pc.tx+geo.pad+geo.cw/2,r.top+pc.ty+geo.pad+geo.ch/2,14);
+    const near2=Math.hypot(pc.x-pc.tx,pc.y-pc.ty)<geo.S*.38;lastP=pc;if(!near2&&Math.hypot(pc.x-d.x0,pc.y-d.y0)>20)miss++;
+    if(near2||e.type==='pointerup'&&now()-pT>=10000){pT=now();miss=0;lastP=null;pc.x=pc.tx;pc.y=pc.ty;pc.ok=true;locked.add(pc.idx);pc.el.style.transition='transform .15s';place(pc);pc.el.classList.add('ok');pc.paint(0);pc.z=1;pc.el.style.zIndex=1;sfx.snap();const r=ps.getBoundingClientRect();burst(r.left+pc.tx+geo.pad+geo.cw/2,r.top+pc.ty+geo.pad+geo.ch/2,14);
       if(locked.size===G.c*G.r){finished=true;doneT=setTimeout(()=>{build();celebrate('Ура! Пазл готовий!',()=>go('puzzle',(i+1)%PUZ.length),()=>go('puzzles'))},450)}}};
   ps.addEventListener('pointerup',drop);ps.addEventListener('pointercancel',drop);
+  // 2 промахи або 4 с паузи — пульсують шматочок і його місце; після 10 с без поступу відпущений шматочок сам лягає на місце
+  let pT=now(),miss=0,lastP=null,rk='';
+  const hT=setInterval(()=>{if(document.hidden){pT+=250;return}const h=[...held.values()].find(d=>!d.pc.ok),pc=h?h.pc:lastP&&!lastP.ok&&pieces.includes(lastP)?lastP:pieces.find(p=>!p.ok),on=pc&&!finished&&(miss>1||now()-pT>=4000),a=on?[[pc.tx,pc.ty],...(h?[]:[[pc.x,pc.y]])]:[],k=a.join('|');
+    if(k===rk&&(!on||ps.querySelector('.pzr')))return;rk=k;ps.querySelectorAll('.pzr').forEach(e=>e.remove());for(const [x,y] of a){const e=document.createElement('div');e.className='pzr';e.style.cssText=`left:${x+geo.pad-7}px;top:${y+geo.pad-7}px;width:${geo.cw+14}px;height:${geo.ch+14}px`;ps.appendChild(e)}},250);
   let rt=0;const ro=new ResizeObserver(()=>{clearTimeout(rt);rt=setTimeout(()=>{if(Math.abs(ps.clientWidth-lastW)>2||Math.abs(ps.clientHeight-lastH)>2)build()},120)});ro.observe(ps);
-  const sayT=setTimeout(()=>say('Збери картинку!'),300);voPre('Ура! Пазл готовий!');
-  cleanup=()=>{clearTimeout(sayT);ro.disconnect();clearTimeout(rt);clearTimeout(doneT);if(!P.src)URL.revokeObjectURL(url)};
+  const sayT=setTimeout(()=>{pT=now()+1500;say('Збери картинку!')},300);voPre('Ура! Пазл готовий!');
+  cleanup=()=>{clearInterval(hT);clearTimeout(sayT);ro.disconnect();clearTimeout(rt);clearTimeout(doneT);if(!P.src)URL.revokeObjectURL(url)};
 };
 
 /* ===== ІГРИ v3 (30.12.2026): Лікар · Допоможи · Вчимося ===== */
@@ -1800,12 +1812,12 @@ function noise(d=.12,f=2600,v=.06){const a=sndA();if(!a)return;if(!nbuf){nbuf=a.
 const rubS=(f,v)=>{const t=performance.now();if(t-rubT>130){rubT=t;noise(.13,f||2600,v||.07)}};
 const HAND=`<g transform="translate(-24 -6)" ${stk(5)}><path d="M18 58 V14 Q18 4 26 4 Q34 4 34 14 V40 Q36 34 43 36 Q49 37 50 43 Q53 38 59 41 Q64 43 64 49 Q68 46 73 49 Q78 52 77 60 L74 84 Q72 98 58 98 H40 Q32 98 27 90 L8 66 Q4 58 10 55 Q14 53 18 58Z" fill="#fff"/></g>`;
 function mk(id,right=''){
-  app.innerHTML=bar(B('back',IC.back,'Інші ігри'),'<div class="prompt gp" id="pr"></div>',right+B('sound',IC.speak,'Повторити'))+`<div class="stage"><svg class="gmb" aria-hidden="true"></svg><svg class="gm" data-g="${id}"><g><rect x="-3000" y="-3000" width="7200" height="7000" fill="none" pointer-events="all"/></g><g></g><g class="front"></g></svg></div>`;
-  const stage=$('.stage'),svg=$('.gm'),bgEl=$('.gmb'),pr=$('#pr'),[,root,topEl]=svg.children,T=new Set(),live=new Map();
-  const G={svg,root,p:null,W:1200,H:750,on:true,text:'',tool:null,help:null,layout:null,bg:null};
+  app.innerHTML=bar(B('back',IC.back,'Інші ігри'),'<div class="prompt gp" id="pr"></div>',right+B('sound',IC.speak,'Повторити'))+`<div class="stage"><svg class="gmb" aria-hidden="true"></svg><svg class="gm" data-g="${id}"><g><rect x="-3000" y="-3000" width="7200" height="7000" fill="none" pointer-events="all"/></g><g></g><g class="front"></g><g class="rng"></g></svg></div>`;
+  const stage=$('.stage'),svg=$('.gm'),bgEl=$('.gmb'),pr=$('#pr'),[,root,topEl,rngEl]=svg.children,T=new Set(),live=new Map();
+  const G={svg,root,p:null,W:1200,H:750,on:true,text:'',tool:null,help:null,todo:null,layout:null,bg:null};
   act.back=()=>{sfx.pop();upFrom(id)};
   act.sound=()=>{say(G.text);demo()};
-  G.ask=(t,quiet)=>{G.text=t;pr.textContent=t;if(!quiet)say(t);idle()};
+  G.ask=(t,quiet)=>{G.text=t;pr.textContent=t;if(!quiet)say(t);hN=0;fresh=true;idle()};
   G.later=(f,ms)=>{const t=setTimeout(()=>{T.delete(t);if(G.on)f()},ms);T.add(t);return t};
   G.quiet=f=>quiet(()=>{if(G.on)f()});
   G.say=(t,cb)=>say(t,cb&&(()=>{if(G.on)cb()}));
@@ -1832,26 +1844,63 @@ function mk(id,right=''){
     return n};
   G.tap=(n,f)=>{n.h=f;n.kind='tap';n.el.classList.add('it','dg');return n};
   G.lock=n=>{n.kind=null;n.el.classList.remove('dg');n.el.style.cursor='default';return n};
-  G.clear=()=>{root.innerHTML='';topEl.innerHTML='';G.tool=G.help=null;live.clear()};
+  G.clear=()=>{root.innerHTML='';topEl.innerHTML='';G.tool=G.help=G.todo=null;live.clear();ring()};
   G.star=(x,y,k=18)=>{const q=new DOMPoint(x,y).matrixTransform(svg.getScreenCTM());burst(q.x,q.y,k)};
   G.scene=(bg,lay)=>{G.bg=bg;G.layout=lay;G.p=null;fit()};
   // крок рахується один раз, навіть якщо екран повернули й дію повторили до переходу
-  G.next=(f,ms)=>{if(G.pend)return;G.pend=true;G.later(()=>G.quiet(()=>{G.pend=false;f()}),ms)};
+  G.next=(f,ms)=>{if(G.pend)return;G.pend=true;G.later(()=>G.quiet(()=>{G.pend=false;hN=0;f();idle()}),ms)};
   G.win=(t,ms=700)=>{if(G.done)return;G.help=null;G.done=true;G.later(()=>G.quiet(()=>celebrate(t,()=>go(id,nextScen(id,state.arg)),()=>upFrom(id))),ms)};
-  const fit=()=>{const w=stage.clientWidth,h=stage.clientHeight;if(!w||!h||!G.layout)return;const p=w/h<1;if(p===G.p)return geo();G.p=p;G.W=p?800:1200;G.H=p?1000:750;for(const v of [svg,bgEl])v.setAttribute('viewBox',`0 0 ${G.W} ${G.H}`);geo();bgEl.innerHTML=ink(G.bg(p));G.layout(p)};
+  const fit=()=>{const w=stage.clientWidth,h=stage.clientHeight;if(!w||!h||!G.layout)return;const p=w/h<1;if(p===G.p)return geo();sync=true;G.p=p;G.W=p?800:1200;G.H=p?1000:750;for(const v of [svg,bgEl])v.setAttribute('viewBox',`0 0 ${G.W} ${G.H}`);geo();bgEl.innerHTML=ink(G.bg(p));G.layout(p)};
   // екран → сцена; матрицю рахуємо на початку дотику й після зміни розміру, а не на кожен рух
   let inv=null;const geo=()=>{const m=svg.getScreenCTM();if(m)inv=m.inverse()};
   const ptXY=(x,y)=>({x:inv.a*x+inv.e,y:inv.d*y+inv.f});
-  // рука показує, що робити, коли дитина зупинилась
-  let hT=0;
-  const idle=()=>{clearTimeout(hT);if(topEl.firstChild)topEl.innerHTML='';hT=setTimeout(demo,6500)};
-  const demo=()=>{clearTimeout(hT);if(!G.on)return;topEl.innerHTML='';const h=!G.done&&G.help&&G.help();if(h){
+  /* Допомога. Відлік — від останнього ПОСТУПУ (менше лишилось цілей чи сума v, нова ціль), а не від руху пальця.
+     G.todo=()=>[{x,y,r,v,x2?,y2?,fin?}] — усі незавершені цілі; без нього беремо точку з G.help().
+     ≤ 2 лишилось — кільця одразу; 2,5 с — кільце на найближчій; 5 с — рука й фраза; 10 с — доробляється від дотику поруч. */
+  let t0=now(),hAt=5000,said=false,fresh=true,sync=false,hN=0,sig=null,cur=null,miss=0,fp=null,aiding=0,rk='',pk='',pn=0;
+  const targets=()=>{try{return goals()}catch(e){return[]}};   // посеред зміни кроку сценарій може ще не мати цілей
+  const goals=()=>{if(!G.on||G.done||G.pend||!G.p&&G.p!==false)return[];if(G.todo)return(G.todo()||[]).filter(t=>t&&t.v>0);
+    const h=G.help&&G.help();if(!h)return[];if(h.path)return[{x:h.x,y:h.y,r:46,v:1,h}];
+    return h.rub?[{x:(h.x+(h.x2??h.x))/2,y:(h.y+(h.y2??h.y))/2,r:70,v:1,h}]:[{x:h.x,y:h.y,r:64,v:1,x2:h.x2,y2:h.y2,h}]};
+  const isDrag=t=>t.x2!=null&&(t.x2!==t.x||t.y2!==t.y),dst=(t,p)=>Math.hypot(t.x-p.x,t.y-p.y);
+  const held=()=>[...live.values()].find(d=>!d.tool);
+  const ring=(a=[],soft)=>{const k=a.map(q=>[q.x,q.y,q.r].map(Math.round)).join()+soft;if(k===rk)return;rk=k;
+    rngEl.innerHTML=a.length?`<g class="${soft?'sf':''}">${a.map(q=>`<circle cx="${f1(q.x)}" cy="${f1(q.y)}" r="${f1(q.r+9)}" stroke="#fff" stroke-width="${soft?12:16}" stroke-opacity=".85"/><circle cx="${f1(q.x)}" cy="${f1(q.y)}" r="${f1(q.r+9)}" stroke="#FFB81F" stroke-width="${soft?5:8}"/>`).join('')}</g>`:''};
+  const idle=()=>{t0=now();hAt=5000;said=false;miss=0;cur=null;if(topEl.firstChild)topEl.innerHTML='';ring()};
+  // ціль, яку показуємо: тримаємось однієї, доки її не зроблено
+  const aim=L=>{const old=cur&&L.find(t=>dst(t,cur)<Math.max(20,t.r*.5));if(old)return cur=old;return cur=!fp||!G.todo?L[0]:L.reduce((b,t)=>dst(t,fp)<dst(b,fp)?t:b,L[0])};
+  const hand=t=>{topEl.innerHTML='';let h=t&&(t.h||(G.help&&(q=>q&&dst({x:(q.x+(q.x2??q.x))/2,y:(q.y+(q.y2??q.y))/2},t)<t.r?q:null)(G.help())));if(t&&!h)h=isDrag(t)?t:G.tool?{x:t.x-t.r*.5,y:t.y,x2:t.x+t.r*.5,y2:t.y,rub:1}:{x:t.x,y:t.y};if(!h)return;
       const n=G.add(HAND,{x:h.x,y:h.y,s:1.1},topEl),x2=h.x2??h.x,y2=h.y2??h.y;
       if(h.path){let k=0;const st=()=>{const q=h.path[++k];q?n.fly({x:q[0],y:q[1]},130,st):G.later(()=>n.del(),350)};st()}
       else if(x2===h.x&&y2===h.y){const tp=k=>k?n.fly({y:h.y+26},260,()=>n.fly({y:h.y},260,()=>tp(k-1))):n.del();tp(reduced?0:4);if(reduced)G.add(HAND,{x:h.x,y:h.y,s:1.1},topEl)}
       else if(h.rub){let k=0;const go2=()=>{if(k++<5)n.fly(k%2?{x:x2,y:y2}:{x:h.x,y:h.y},420,go2);else n.del()};go2()}
-      else n.fly({x:x2,y:y2},1300,()=>G.later(()=>n.del(),350))}
-    hT=setTimeout(demo,7500)};
+      else n.fly({x:x2,y:y2},1300,()=>G.later(()=>n.del(),350))};
+  const demo=()=>{if(!G.on)return;const L=targets();if(L.length){hand(aim(L));hAt=now()-t0+7000}};
+  // доробити ціль замість дитини: fin сценарію або той самий інструмент, дотик чи політ на місце
+  const aid=t=>{if(now()<aiding)return;aiding=now()+900;if(t.fin){t.fin();return}const tl=G.tool;if(!tl)return;let i=0;
+    const go=()=>{for(let k=0;k<3;k++,i++){if(G.tool!==tl||i>90||!targets().some(q=>dst(q,t)<20))return;const q=t.r*.6*Math.sqrt((i%12)/12);tl.move({x:t.x+Math.cos(i*2.4)*q,y:t.y+Math.sin(i*2.4)*q},40)}aiding=now()+300;G.later(go,40)};go()};
+  const nodeAt=(t,kind)=>{let b=null,bd=t.r+30;for(const e of root.querySelectorAll('.dg')){const n=e.__n;if(!n||n.kind!==kind)continue;const d=dst(t,n.home||n);if(d<bd){b=n;bd=d}}return b};
+  const stuck=()=>now()-t0>=10000;
+  // дотик поруч із ціллю після 10 с без поступу; true — дотик уже використано
+  const rescue=(p,n)=>{if(!stuck())return false;const L=targets();if(!L.length)return false;const t=aim(L);if(isDrag(t)||dst(t,p)>t.r+90)return false;
+    if(t.fin||G.tool){aid(t);return false}const q=nodeAt(t,'tap');if(!q||q===n)return false;q.h(q,p);return true};
+  const lead=(d)=>{const n=d.n;if(!stuck()||n.gone||n.kind!=='drag')return false;const t=d.t;if(!t||n.gone||n.home===undefined)return false;
+    n.fly({x:t.x2,y:t.y2,oy:0},450,()=>{if(!n.el.isConnected||n.kind!=='drag')return;if(n.h.drop(n))idle();else n.back()});return true};
+  const tick=()=>{if(document.hidden){t0+=200;return}const L=targets();if(!L.length){ring();cur=null;sig=null;return}
+    const N=L.length,V=L.reduce((a,t)=>a+t.v,0),h=held(),pos=L.map(t=>Math.round(t.x/8)+','+Math.round(t.y/8)).join(';');
+    pn=pos===pk?pn+1:0;pk=pos;if(N>hN)hN=N;
+    if(!sig)sig={N,V,pos};
+    else if(N!==sig.N||Math.abs(V-sig.V)>.004){const up=N<=sig.N&&V<sig.V;sig={N,V,pos};if(sync&&!up)sync=false;else idle()}
+    else if(sync){if(pn>1){sync=false;sig.pos=pos}}
+    else if(pos!==sig.pos&&!h&&(pn===2||L[0].h?.path)){if(!G.todo)idle();sig.pos=pos}
+    if(fresh&&voBusy){t0=now();return}   // завдання ще звучить, дитина слухає
+    const t=aim(L),D=isDrag(t),el=now()-t0,few=hN>2&&N<=2&&!D;
+    if(!D&&t.v<=.3&&G.todo&&fp&&fp.on&&dst(t,fp)<t.r+50)aid(t);
+    const w=q=>({x:q.x2,y:q.y2,r:Math.max(56,Math.min(q.r,90))});
+    if(D){if(el>=4000||miss>1)ring(h?[w(t)]:[t,w(t)]);else ring()}
+    else if(el>=2500)ring([t]);else ring(few?L:[],true);
+    if(el>=hAt&&!(D&&h)&&!topEl.firstChild){hand(t);hAt=el+7000;if(!said&&!voBusy){said=true;say(D||!G.tool?'Спробуй сюди!':N===1&&hN>1||t.v<.95?'Ось тут ще трішки!':'Потри отут!')}}};
+  const tI=setInterval(tick,200);
   G.idle=idle;
   /* Дотики. live: палець → {n — вузол, tool — інструмент, wait — палець поруч, інструмента не веде, m — коли востаннє рухався}.
      Нерухомий палець (рука, що тримає телефон) нічого не блокує: інструмент і предмет переходять до нового або того, що рухається. */
@@ -1861,11 +1910,11 @@ function mk(id,right=''){
     for(const q of root.querySelectorAll('.dg')){const n=q.__n;if(!n||!n.kind||q.style.display==='none'||q.style.pointerEvents==='none')continue;const r=q.getBoundingClientRect(),X=e.clientX,Y=e.clientY,d=Math.hypot(Math.max(r.left-X,0,X-r.right),Math.max(r.top-Y,0,Y-r.bottom)),c=Math.hypot(X-r.x-r.width/2,Y-r.y-r.height/2);if(d<bd-.5||(d<=bd&&c<bc)){best=n;bd=Math.min(bd,d);bc=c}}return best};
   const take=(d,p)=>{const o=toolOf();if(o&&o!==d)o.wait=true;d.wait=false;d.q=p;const t=d.tool;t.n.tw=0;t.n.x=p.x;t.n.y=p.y;t.n.draw()};
   svg.addEventListener('pointerdown',e=>{
-    if(!G.on||G.done||e.button>0)return;geo();if(!inv)return;idle();const p=ptXY(e.clientX,e.clientY),tl=G.tool&&G.tool.n.kind!=='wait'?G.tool:null,n=hitN(e,tl),touch=e.pointerType==='touch';
-    if(n&&n.kind==='tap'){n.h(n,p);return}
+    if(!G.on||G.done||e.button>0)return;geo();if(!inv)return;fresh=false;const p=ptXY(e.clientX,e.clientY),tl=G.tool&&G.tool.n.kind!=='wait'?G.tool:null,n=hitN(e,tl),touch=e.pointerType==='touch';fp={...p,on:true};if(!tl)topEl.innerHTML='';
+    if(rescue(p,n))return;if(n&&n.kind==='tap'){n.h(n,p);return}
     if(n&&n.kind==='drag'){for(const [k,d] of live)if(d.n===n){if(!still(d))return;live.delete(k)}
-      e.preventDefault();n.tw=0;live.set(e.pointerId,{n,dx:n.x-p.x,dy:n.y-p.y,p0:p,far:0,m:now()});n.s*=1.04;n.draw();n.fly({s:n.home.s*(n.h.lift||1.12),oy:touch?px(14):0},90);tone(520,.07,'sine',.12);if(touch)try{navigator.vibrate?.(8)}catch(_){}}   // піднявся над пальцем
-    else if(tl){e.preventDefault();const o=toolOf(),d={n:tl.n,tool:tl,p0:p,q:p,m:now(),wait:true};live.set(e.pointerId,d);
+      e.preventDefault();n.tw=0;live.set(e.pointerId,{n,t:targets().filter(t=>isDrag(t)&&dst(t,n.home)<t.r+30).sort((a,b)=>dst(a,n.home)-dst(b,n.home))[0],dx:n.x-p.x,dy:n.y-p.y,p0:p,far:0,m:now(),c:[e.clientX,e.clientY]});n.s*=1.04;n.draw();n.fly({s:n.home.s*(n.h.lift||1.12),oy:touch?px(14):0},90);tone(520,.07,'sine',.12);if(touch)try{navigator.vibrate?.(8)}catch(_){}}   // піднявся над пальцем
+    else if(tl){e.preventDefault();const o=toolOf(),d={n:tl.n,tool:tl,p0:p,q:p,m:now(),c:[e.clientX,e.clientY],wait:true};live.set(e.pointerId,d);
       if((!o||still(o))&&!(touch&&(e.clientX<22||e.clientX>innerWidth-22))){take(d,p);tl.move(p,18)}}   // з самого краю екрана — лише коли палець поїде
     else return;
     try{svg.setPointerCapture(e.pointerId)}catch(_){}
@@ -1879,14 +1928,14 @@ function mk(id,right=''){
         d.q=p;if(G.tool!==d.tool)return;n.x=p.x;n.y=p.y}
       if(!d.wait)n.draw();return}
     let p;for(const [x,y] of L){p=ptXY(x,y);d.far=Math.max(d.far,Math.hypot(p.x-d.p0.x,p.y-d.p0.y))}n.x=p.x+d.dx;n.y=p.y+d.dy;n.draw()};
-  const flush=()=>{rq=0;if(!G.on)return;idle();for(const d of [...live.values()])step(d)};
-  svg.addEventListener('pointermove',e=>{const d=live.get(e.pointerId);if(!d)return;const L=d.mv||(d.mv=[]),z=d.c||[1e9,0];if(Math.hypot(e.clientX-z[0],e.clientY-z[1])>3){d.m=now();d.c=[e.clientX,e.clientY]}L.push([e.clientX,e.clientY]);if(!rq)rq=requestAnimationFrame(flush)});
-  const up=(e,ok)=>{const d=live.get(e.pointerId);if(!d)return;if(ok)step(d);live.delete(e.pointerId);const n=d.n;if(n.gone)return;if(d.tool){if(G.tool===d.tool&&!d.wait)n.fly(n.home,450);return}
-    if(ok&&d.far<Math.max(14,px(10))){n.h.tap?.(n);n.back();return}
-    const tw=n.tw;if(!ok||!n.h.drop(n)){if(ok)sfx.boop();n.back()}else if(n.oy&&!n.gone&&n.tw===tw)n.fly({s:n.s},120)};
+  const flush=()=>{rq=0;if(!G.on)return;for(const d of [...live.values()]){if(d.mv&&d.tool&&!d.wait){fp={...ptXY(...d.mv.at(-1)),on:true};if(stuck())rescue(fp)}step(d)}};
+  svg.addEventListener('pointermove',e=>{const d=live.get(e.pointerId);if(!d)return;const L=d.mv||(d.mv=[]),z=d.c;if(Math.hypot(e.clientX-z[0],e.clientY-z[1])>3){d.m=now();d.c=[e.clientX,e.clientY]}L.push([e.clientX,e.clientY]);if(!rq)rq=requestAnimationFrame(flush)});
+  const up=(e,ok)=>{const d=live.get(e.pointerId);if(!d)return;if(ok)step(d);live.delete(e.pointerId);if(fp)fp.on=false;const n=d.n;if(n.gone)return;if(d.tool){if(G.tool===d.tool&&!d.wait)n.fly(n.home,450);return}
+    if(ok&&d.far<Math.max(14,px(10))){n.h.tap?.(n);if(!lead(d))n.back();return}
+    const tw=n.tw;if(!ok||!n.h.drop(n)){if(ok){sfx.boop();miss++;cur=null}if(!ok||!lead(d))n.back()}else{idle();if(n.oy&&!n.gone&&n.tw===tw)n.fly({s:n.s},120)}};
   svg.addEventListener('pointerup',e=>up(e,true));svg.addEventListener('pointercancel',e=>up(e,false));svg.addEventListener('lostpointercapture',e=>{if(e.target===svg)up(e,false)});
   const ro=new ResizeObserver(fit);ro.observe(stage);
-  cleanup=()=>{G.on=false;live.clear();cancelAnimationFrame(rq);ro.disconnect();T.forEach(clearTimeout);clearTimeout(hT)};
+  cleanup=()=>{G.on=false;live.clear();cancelAnimationFrame(rq);ro.disconnect();T.forEach(clearTimeout);clearInterval(tI)};
   return G;
 }
 const near=(n,x,y,r)=>Math.hypot(n.x-x,n.y-y)<r;
@@ -1927,7 +1976,7 @@ VIEWS.sort=()=>{
         if(cnt[0]+cnt[1]===8){say('Усі разом!');G.win('Усі знайшли друзів!',1100)}else say(pick(['Так!','Молодець!','Правильно!','Супер!']));
         return true}})};
     Q.filter(q=>q.st!=='q').forEach(show);
-    G.help=()=>{const q=Q.find(z=>z.st==='v');return q&&{x:q.n.x,y:q.n.y,x2:C0[q.k][0],y2:C0[q.k][1]}};
+    G.todo=()=>Q.filter(z=>z.st==='v').map(z=>({x:z.n.x,y:z.n.y,r:78,v:1,x2:C0[z.k][0],y2:C0[z.k][1]}));G.help=()=>{const q=Q.find(z=>z.st==='v');return q&&{x:q.n.x,y:q.n.y,x2:C0[q.k][0],y2:C0[q.k][1]}};
   };
   const paw=(x,y,k,r)=>`<g transform="translate(${x} ${y}) rotate(${r}) scale(${k})"><path d="M0 -4 Q16 -4 20 14 Q18 26 0 24 Q-18 26 -20 14 Q-16 -4 0 -4Z"/><ellipse cx="-22" cy="-6" rx="7" ry="10" transform="rotate(-24 -22 -6)"/><ellipse cx="-8" cy="-19" rx="7.5" ry="11"/><ellipse cx="8" cy="-19" rx="7.5" ry="11"/><ellipse cx="22" cy="-6" rx="7" ry="10" transform="rotate(24 22 -6)"/></g>`;
   G.scene(p=>{const g=p?`M-2000 392 ${[...Array(52)].map(()=>`q20 -16 40 0 t40 0`).join(' ')} V608 ${[...Array(52)].map(()=>`q-20 16 -40 0 t-40 0`).join(' ')}Z`:`M492 -1200 ${[...Array(40)].map(()=>`q-16 20 0 40 t0 40`).join(' ')} H708 ${[...Array(40)].map(()=>`q16 -20 0 -40 t0 -40`).join(' ')}Z`;
@@ -1967,7 +2016,7 @@ VIEWS.cars=()=>{
         n.fly({y:y-8,s:sc,r:0},180,()=>n.fly({x:-900},1500,()=>n.del()));
         if(items.every(z=>z.ok)){if(++wave<3)G.later(()=>{deal();G.scene(roads,build);G.idle()},1900);else G.win('Усі машинки поїхали!',1700)}
         return true}})});
-    G.help=()=>{const it=items.find(z=>!z.ok);return it&&{x:it.n.x,y:it.n.y,x2:p?270:440,y2:RY(p)[it.c]}};
+    G.todo=()=>items.filter(z=>!z.ok).map(it=>({x:it.n.x,y:it.n.y,r:86,v:1,x2:p?270:440,y2:RY(p)[it.c]}));G.help=()=>{const it=items.find(z=>!z.ok);return it&&{x:it.n.x,y:it.n.y,x2:p?270:440,y2:RY(p)[it.c]}};
   };
   G.scene(roads,build);
   G.later(()=>G.ask('Постав машинку на дорогу такого ж кольору!'),350);
@@ -2076,6 +2125,8 @@ VIEWS.trace=i=>{
     // власне відстеження: палець веде кульку, інструмента немає
     wrap.move=q=>{if(fin)return;const b=pos(k,t);if(!hold&&Math.hypot(b[0]-q.x,b[1]-q.y)<120)hold=true;mv(q)};
     G.tool=wrap;G.release=()=>{hold=false};
+    const auto=()=>{const j=k,st=()=>{if(k!==j||fin||G.done)return;if(t>=len[k]-5||len[k]<6)return next();t=Math.min(len[k],t+4);draw();G.later(st,30)};st()};
+    G.todo=()=>fin?[]:[{x:pos(k,t)[0],y:pos(k,t)[1],r:62,v:st.length-k-t/len[k]*.9,fin:auto}];
     G.help=()=>{if(fin)return null;const e=len[k],z=[...Array(13)].map((_,j)=>pos(k,t+(e-t)*j/12));return e<6?{x:z[0][0],y:z[0][1]}:{x:z[0][0],y:z[0][1],path:z}};
     draw();
   };
@@ -2104,7 +2155,7 @@ VIEWS.party=()=>{
         if(!on)return;const f=fl[i]=G.add(`<circle r="58" fill="#FFF3B0" fill-opacity=".35"/><circle cy="0" r="52" fill="#fff" fill-opacity="0"/><path class="flick" d="M0 -42 Q22 -14 18 4 Q12 22 0 22 Q-12 22 -18 4 Q-22 -14 0 -42Z" fill="#FF9F1C" ${stk(4)}/><path class="flick" d="M0 -14 Q10 2 0 14 Q-10 2 0 -14Z" fill="#FFF3B0"/>`).put(x,y-68);
         G.tap(f,()=>{candles[i]=0;G.lock(f);noise(.45,700,.16);f.fly({s:.05,y:f.y-20},260,()=>f.del());
           if(!candles.some(Boolean)){g.forEach(n=>n.play('yes'));say('З днем народження!');G.win('Ура! Яке смачне свято!',1700)}})});
-      G.help=()=>{const f=fl.find((x,i)=>x&&candles[i]);return f&&{x:f.x,y:f.y}};return}
+      G.todo=()=>fl.filter((x,i)=>x&&candles[i]).map(f=>({x:f.x,y:f.y,r:46,v:1}));G.help=()=>{const f=fl.find((x,i)=>x&&candles[i]);return f&&{x:f.x,y:f.y}};return}
     gx.forEach((x,i)=>G.add(`${cast(`<ellipse rx="${p?106:138}" ry="${p?34:42}"/>`,4,11,.24)}<g ${stk(5)}><ellipse rx="${p?104:135}" ry="${p?34:42}" fill="#D3ECF5"/><ellipse rx="${p?62:84}" ry="${p?17:22}" fill="#EFFAFE" stroke="#93C4D8" stroke-width="3.5"/></g>${p?'':shd('M-80 -6 Q-60 -22 0 -22 Q60 -22 80 -6 Q56 -15 0 -15 Q-56 -15 -80 -6Z',.1)+lit('M-122 -8 Q-100 -32 -46 -37 Q-90 -26 -110 2 Q-122 4 -122 -8Z',.8)+lit('M60 32 Q100 26 118 8 Q112 26 70 37Z',.7)}`).put(x,py));
     const bub=W.map((w,i)=>{const n=G.add(`${cast('<path d="M-50 44 Q-86 44 -82 12 Q-98 -20 -62 -32 Q-50 -62 -14 -52 Q18 -70 42 -48 Q80 -48 78 -14 Q96 16 66 34 Q50 58 18 48 Q-14 64 -50 44Z"/>',5,8,.15)}<g ${stk(4)}>${p?'<circle cx="8" cy="74" r="9" fill="#fff"/>':'<circle cx="-88" cy="54" r="12" fill="#fff"/><circle cx="-108" cy="80" r="7" fill="#fff"/>'}<path d="M-50 44 Q-86 44 -82 12 Q-98 -20 -62 -32 Q-50 -62 -14 -52 Q18 -70 42 -48 Q80 -48 78 -14 Q96 16 66 34 Q50 58 18 48 Q-14 64 -50 44Z" fill="#fff"/></g>${cen(w.id,.86)}`).put(gx[i]+(p?0:178),p?312:278,p?1.15:1.02);if(w.ok)n.show(false);G.tap(n,()=>say(wish(i)));return n});
     const tx=j=>p?150+j*250:300+j*300,yy=p?115:92;
@@ -2117,7 +2168,7 @@ VIEWS.party=()=>{
           G.later(()=>{g[gi].play('yes');[0,.22,.44].forEach(d=>tone(210,.09,'triangle',.2,d,150));n.fly({x:gx[gi],y:gy+30*gs,s:.12},650,()=>{n.del();G.star(gx[gi],gy,14)})},650)});
         if(W.every(z=>z.ok))G.later(()=>{if(++wave<2){deal();build(G.p);G.idle();G.later(()=>say('Хто що хоче тепер?'),200)}else{stage='cake';build(G.p);sfx.fan();G.ask('А тепер задуй свічки!')}},3300);
         return true}})});
-    G.help=()=>{const i=W.findIndex(z=>!z.ok);return i<0?null:{x:W[i].n.x,y:W[i].n.y,x2:gx[i],y2:gy+40}};
+    G.todo=()=>W.flatMap((z,i)=>z.ok?[]:[{x:z.n.x,y:z.n.y,r:74,v:1,x2:gx[i],y2:gy+40}]);G.help=()=>{const i=W.findIndex(z=>!z.ok);return i<0?null:{x:W[i].n.x,y:W[i].n.y,x2:gx[i],y2:gy+40}};
   };
   G.scene(p=>{const fy=p?690:560;return full('#A9D046')+`<g fill="#97BF36">${[...Array(77)].map((_,i)=>`<path d="${heartP(-560+(i%11)*220+(Math.floor(i/11)%2)*110,-150+Math.floor(i/11)*120,2.2+i%3*.5)}"/>`).join('')}</g><g fill="#B9DC5C">${[...Array(77)].map((_,i)=>`<path d="${starP(-450+(i%11)*220+(Math.floor(i/11)%2)*110,-146+Math.floor(i/11)*120,12+i%2*4)}"/>`).join('')}</g><path d="M200 -900 H760 L300 ${fy} H-500Z" fill="#fff" fill-opacity=".1"/><rect x="-3000" y="${fy-130}" width="7200" height="130" fill="#2b4a10" fill-opacity=".07"/><rect x="-3000" y="${fy}" width="7200" height="4000" fill="#8A5A34"/>${[0,44,100,176,276].map((y,k)=>`<rect x="-3000" y="${fy+22+y}" width="7200" height="${[40,52,72,96,300][k]}" fill="${k%2?'#92623B':'#9B6A41'}"/>${[...Array(14)].map((_,i)=>pathS(`M${-600+i*170+k*60} ${fy+22+y} v${[40,52,72,96,300][k]} M${-560+i*170+k*60} ${fy+36+y} q50 -6 96 2`,'#75492A',3.5,'stroke-linecap="round"')).join('')}`).join('')}<rect x="-3000" y="${fy-12}" width="7200" height="26" fill="#6B4423"/><rect x="-3000" y="${fy-10}" width="7200" height="5" fill="#fff" fill-opacity=".18"/><rect x="-3000" y="${fy+14}" width="7200" height="16" fill="#2b1f4a" fill-opacity=".2"/>${pathS(p?'M-900 40 Q-450 120 0 34 Q400 130 800 34 Q1250 120 1700 40':'M-900 10 Q-450 90 0 6 Q600 60 1200 6 Q1650 90 2100 10',D,4)}${[...Array(17)].map((_,i)=>{const w=p?800:1200,t=(i+.5)/17*2-.5,u=t-Math.floor(t),x=t*w,m=p?82:33,up=t>=0&&t<1,y=(up?4*u*(1-u)*(p?48:27):4*u*(1-u)*42)+(p?36:7);return `<path d="M${f1(x-24)} ${f1(y)} L${f1(x+24)} ${f1(y)} L${f1(x)} ${f1(y+44)}Z" fill="#2b1f4a" fill-opacity=".14" transform="translate(6 9)"/><path d="M${f1(x-24)} ${f1(y)} L${f1(x+24)} ${f1(y)} L${f1(x)} ${f1(y+44)}Z" fill="${COLS[i%7]}" ${stk(4)}/><path d="M${f1(x+4)} ${f1(y+1)} L${f1(x+23)} ${f1(y+1)} L${f1(x)} ${f1(y+43)}Z" fill="#2b1f4a" fill-opacity=".14"/>`}).join('')}${balloon(p?16:20,p?390:330,'#4CC9F0',1.1)}${balloon(p?-60:-70,p?460:420,'#FF6B6B',1.2)}${balloon(p?790:1185,p?380:360,'#FFD23F',1.15)}${balloon(p?870:1275,p?450:300,'#C77DFF',1.2)}`},build);
   G.later(()=>G.ask('Пригости друзів! Хто що хоче?'),350);
@@ -2146,7 +2197,7 @@ VIEWS.aqua=()=>{
     const wbox=document.createElementNS(NS,'g');wat.el.replaceWith(wbox);wbox.appendChild(wat.el);wbox.setAttribute('style','pointer-events:none');wbox.innerHTML='';const cid='aqc';wbox.innerHTML=`<clipPath id="${cid}"><rect x="${R.x+3}" y="${R.y}" width="${R.w-6}" height="${R.h-2}"/></clipPath><g clip-path="url(#${cid})"></g>`;wbox.lastChild.appendChild(wat.el);
     const top=R.y+R.h*(S.lvl>0?.2:1.02);wat.put(R.x+3,top,1);
     const fish=FI.map((id,i)=>{if(!S.fi[i])return null;const n=G.add(cen(id));n.put(R.x+R.w*(.3+i*.2),R.y+R.h*.5,1.25);swim(n,R,i);return n});
-    const al=AL.map(([fx,fy],i)=>{const n=G.add(`<path d="M-58 6 Q-72 -30 -38 -40 Q-22 -66 8 -52 Q46 -62 52 -28 Q76 -6 52 20 Q50 50 14 44 Q-14 62 -34 40 Q-62 38 -58 6Z" fill="#6E7F35" fill-opacity=".85"/><circle cx="-18" cy="-14" r="10" fill="#55652A"/><circle cx="20" cy="12" r="8" fill="#55652A"/><circle cx="16" cy="-26" r="6" fill="#55652A"/><path d="M-57 8 Q-60 36 -34 38 Q-14 60 14 42 Q48 48 52 20 Q66 6 60 -12 Q54 14 34 20 Q10 36 -14 26 Q-40 28 -57 8Z" fill="#2F3A10" fill-opacity=".35"/><path d="M-46 -14 Q-44 -30 -28 -30 Q-20 -46 -4 -42" fill="none" stroke="#A3B35E" stroke-width="6" stroke-linecap="round"/>`).put(R.x+R.w*fx,R.y+R.h*fy,1.15);n.el.style.opacity=S.al[i];n.el.style.pointerEvents='none';return n});
+    const al=AL.map(([fx,fy],i)=>{const n=G.add([[-40,-16,25],[34,26,25],[4,-34,25],[-32,24,24],[42,-14,25],[4,36,24],[2,2,29]].map(([x,y,r],q)=>`<g class="ab" transform="translate(${x} ${y}) rotate(${q*53}) scale(${f1(r/10)})"><path d="M-10 1 Q-12 -6 -5 -7 Q-2 -12 4 -8 Q11 -8 10 0 Q12 6 5 8 Q0 12 -5 8 Q-11 7 -10 1Z" fill="#6E8A35" stroke="#47591F" stroke-width="1.3"/><path d="M-6 3 Q-1 8 6 3 Q5 7 0 8 Q-5 7 -6 3Z" fill="#2F3A10" fill-opacity=".4"/><path d="M-6 -2 Q-5 -5 -1 -6" fill="none" stroke="#B4C76A" stroke-width="1.5" stroke-linecap="round"/><circle cx="2" cy="-1" r="1.8" fill="#55652A"/></g>`).join('')).put(R.x+R.w*fx,R.y+R.h*fy,1.15);n.upd=()=>n.el.querySelectorAll('.ab').forEach((e,z)=>e.style.display=z<Math.ceil(S.al[i]*7-.01)?'':'none');n.upd();n.el.style.pointerEvents='none';return n});
     // скло з відбитим куточком
     G.add(`<g fill="none"><path d="${S.fix?`M${R.x} ${R.y} H${bx}`:`M${R.x} ${R.y} H${gap-88} ${NT.slice(NT.indexOf('L'))} H${bx}`} V${by} H${R.x}Z" stroke="#4B93AE" stroke-width="10" stroke-linejoin="round"/>${pathS(`M${R.x+R.w*.62} ${R.y+30} L${R.x+R.w*.42} ${by-40} M${R.x+R.w*.68} ${R.y+30} L${R.x+R.w*.5} ${by-60}`,'#fff',14,'stroke-opacity=".35" stroke-linecap="round"')}</g>`).el.style.pointerEvents='none';
     // кран, відро
@@ -2160,11 +2211,11 @@ VIEWS.aqua=()=>{
     if(S.step===1){
       G.add(`<g ${stk(5)}><path d="M-70 -50 Q0 -150 70 -50" fill="none" stroke-width="7"/><path d="M-76 -50 L-56 66 Q0 84 56 66 L76 -50Z" fill="#FFD23F"/><ellipse cy="-50" rx="76" ry="20" fill="#D9A02B"/></g>${shd('M24 -32 Q56 -36 74 -46 L55 64 Q36 72 12 74 Q34 20 24 -32Z',.15)}${shd('M-70 -52 Q-40 -66 0 -66 Q40 -66 70 -52 Q40 -56 0 -56 Q-40 -56 -70 -52Z',.2)}${shine(-44,0,6,24,-8)}`).put(bk.x,bk.y,bs);
       trash.forEach((n,i)=>n&&G.drag(n,{tap:()=>say(`Це ${ART[TR[i]].n}!`),drop:()=>{if(!near(n,bk.x,bk.y-20,190))return false;S.tr[i]=true;G.lock(n);n.fly({x:bk.x,y:bk.y-100,s:.8},200,()=>n.fly({y:bk.y-20,s:.2},260,()=>{n.del();sfx.snap();G.star(bk.x,bk.y-60,10)}));if(S.tr.every(Boolean))G.next(nextStep,900);return true}}));
-      G.help=()=>{const n=trash.find((q,i)=>q&&!S.tr[i]);return n&&{x:n.x,y:n.y,x2:bk.x,y2:bk.y-40}};
+      G.todo=()=>trash.filter((q,i)=>q&&!S.tr[i]).map(n=>({x:n.x,y:n.y,r:70,v:1,x2:bk.x,y2:bk.y-40}));G.help=()=>{const n=trash.find((q,i)=>q&&!S.tr[i]);return n&&{x:n.x,y:n.y,x2:bk.x,y2:bk.y-40}};
     }else if(S.step===2){
       const sp=G.add(`<g ${stk(5)}><rect x="-62" y="-40" width="124" height="80" rx="20" fill="#FFD23F"/><path d="M-62 14 H62 V20 Q62 40 42 40 H-42 Q-62 40 -62 20Z" fill="#4CC9F0"/></g>${shd('M40 -36 Q58 -34 59 -20 V20 Q58 37 42 37 H-20 Q38 34 40 -36Z',.12)}${lit('M-54 -18 Q-54 -32 -40 -33 H0 Q-40 -26 -44 -2Z',.45)}${[[-34,-16,8],[4,-22,6],[34,-6,9],[-8,0,6]].map(([x,y,r])=>K(x,y,r,'#E0A81C')).join('')}`).put(bk.x,bk.y-10,p?1.3:1.1);
-      G.tool={n:sp,move:(q,d)=>{let hit=false;al.forEach((n,i)=>{if(S.al[i]>0&&near(n,q.x,q.y,118)){hit=true;S.al[i]=Math.max(0,S.al[i]-d/520);if(S.al[i]<.12){S.al[i]=0;sfx.snap();G.star(n.x,n.y,12)}n.el.style.opacity=S.al[i]}});if(hit)rubS(1800,.08);if(!S.al.some(Boolean)){G.tool=null;sp.fly(sp.home,400);G.next(nextStep,700)}}};
-      G.help=()=>{const i=S.al.findIndex(v=>v>0);return i<0?null:{x:al[i].x-60,y:al[i].y,x2:al[i].x+60,y2:al[i].y+20,rub:1}};
+      G.tool={n:sp,move:(q,d)=>{let hit=false;al.forEach((n,i)=>{if(S.al[i]>0&&near(n,q.x,q.y,118)){hit=true;S.al[i]=Math.max(0,S.al[i]-d/520);if(S.al[i]<.12){S.al[i]=0;sfx.snap();G.star(n.x,n.y,12)}n.upd()}});if(hit)rubS(1800,.08);if(!S.al.some(Boolean)){G.tool=null;sp.fly(sp.home,400);G.next(nextStep,700)}}};
+      G.todo=()=>al.map((n,i)=>({x:n.x,y:n.y,r:78,v:S.al[i]})).filter(t=>t.v>0);G.help=()=>{const i=S.al.findIndex(v=>v>0);return i<0?null:{x:al[i].x-60,y:al[i].y,x2:al[i].x+60,y2:al[i].y+20,rub:1}};
     }else if(S.step===3&&S.fix){   // скельце вже стоїть, чекаємо наступного кроку
     }else if(S.step===3){
       const cx=gap+2,cy=R.y+50,pc=G.add(`<path d="${NT}Z" transform="translate(${-cx} ${-cy})" fill="#BFF0F7" ${stk(6).replace(D,'#4B93AE')}/>${pathS('M-40 -30 L-54 10 M-14 -30 L-32 20','#fff',9,'stroke-linecap="round"')}`).put(bk.x+(p?40:60),bk.y-10,p?1.2:1.05,18);
@@ -2175,7 +2226,7 @@ VIEWS.aqua=()=>{
         G.drag(n,{tap:()=>say(`Це ${ART[id].n}!`),drop:()=>{if(n.x<R.x-30||n.x>bx+30||n.y>by-10||n.y<R.y-60)return false;S.fi[i]=true;G.lock(n);n.in.querySelector('.bubl').remove();noise(.35,900,.14);tone(300,.25,'sine',.16,0,120);G.star(n.x,n.y,12);
           n.fly({x:n.x,y:Math.max(R.y+R.h*.36,Math.min(n.y,by-130)),s:1.25},300,()=>swim(n,R,i));say(`${cap(ART[id].n)} плаває!`);
           if(S.fi.every(Boolean)){G.help=null;G.win('Який гарний акваріум!',3200)}return true}});return n});
-      G.help=()=>{const i=S.fi.findIndex(v=>!v);return i<0?null:{x:ns[i].x,y:ns[i].y,x2:R.x+R.w*.5,y2:R.y+R.h*.5}};
+      G.todo=()=>ns.filter((n,i)=>n&&!S.fi[i]).map(n=>({x:n.x,y:n.y,r:74,v:1,x2:R.x+R.w*.5,y2:R.y+R.h*.5}));G.help=()=>{const i=S.fi.findIndex(v=>!v);return i<0?null:{x:ns[i].x,y:ns[i].y,x2:R.x+R.w*.5,y2:R.y+R.h*.5}};
     }else G.help=()=>S.busy?null:{x:tap.x,y:tap.y};
   };
   const nextStep=()=>{S.step++;build(G.p);sfx.ding();G.ask(ASK[S.step])};
@@ -2194,7 +2245,9 @@ VIEWS.teeth=()=>{
   // об'єм зуба: тінь по краях і знизу, теплий край біля ясен, полиски
   const VOL=`${shd('M124 6 Q120 84 62 86 Q30 87 0 72 Q-30 87 -62 86 Q-120 84 -124 6 Q-116 66 -62 70 Q-30 70 0 56 Q34 70 62 68 Q102 62 104 4 Q106 -56 70 -99 Q112 -76 122 -14 Q125 -4 124 6Z',.075)}<path class="k" d="M-116 -40 Q-96 -92 0 -92 Q96 -92 116 -40 Q100 -110 0 -110 Q-100 -110 -116 -40Z" fill="#C98A62" fill-opacity=".26" stroke="none"/>`;
   const GLOSS=lit('M-106 -20 Q-100 -56 -76 -76 Q-64 -78 -68 -67 Q-88 -46 -92 -14 Q-94 -4 -101 -5 Q-107 -8 -106 -20Z M-88 24 Q-80 22 -78 32 Q-76 46 -66 54 Q-62 62 -72 62 Q-90 52 -94 34 Q-94 26 -88 24Z',.75);
-  const FOAM=`<g>${[[-74,-54,34],[-24,-68,38],[38,-60,37],[80,-18,33],[-88,4,34],[72,40,30],[-60,52,30],[4,54,32],[-34,8,42],[26,6,44]].map(([x,y,r])=>`<circle cx="${x}" cy="${y}" r="${r}" fill="#F4FBFF" stroke="#A9CFE4" stroke-width="3"/><path d="M${f1(x-r*.75)} ${f1(y+r*.35)} Q${x} ${f1(y+r*1.1)} ${f1(x+r*.8)} ${f1(y+r*.25)} Q${f1(x+r*.6)} ${f1(y+r*.95)} ${x} ${f1(y+r*.93)} Q${f1(x-r*.6)} ${f1(y+r*.93)} ${f1(x-r*.75)} ${f1(y+r*.35)}Z" fill="#8FBEDB" fill-opacity=".4"/><ellipse cx="${f1(x-r*.35)}" cy="${f1(y-r*.42)}" rx="${f1(r*.24)}" ry="${f1(r*.15)}" transform="rotate(-35 ${f1(x-r*.35)} ${f1(y-r*.42)})" fill="#fff"/>`).join('')}${[[-104,-30,9],[4,-34,10],[56,-36,8],[-10,44,9],[100,14,9]].map(([x,y,r])=>`<circle cx="${x}" cy="${y}" r="${r}" fill="#fff" stroke="#A9CFE4" stroke-width="2.5"/>`).join('')}</g>`;
+  const FOAM=`<g>${[[-74,-54,34],[72,40,30],[38,-60,37],[-60,52,30],[80,-18,33],[-24,-68,38],[4,54,32],[-88,4,34],[26,-6,44],[-30,4,42]].map(([x,y,r],q)=>`<g class="fb"><circle cx="${x}" cy="${y}" r="${r}" fill="#F4FBFF" stroke="#A9CFE4" stroke-width="3"/><path d="M${f1(x-r*.75)} ${f1(y+r*.35)} Q${x} ${f1(y+r*1.1)} ${f1(x+r*.8)} ${f1(y+r*.25)} Q${f1(x+r*.6)} ${f1(y+r*.95)} ${x} ${f1(y+r*.93)} Q${f1(x-r*.6)} ${f1(y+r*.93)} ${f1(x-r*.75)} ${f1(y+r*.35)}Z" fill="#8FBEDB" fill-opacity=".4"/><ellipse cx="${f1(x-r*.35)}" cy="${f1(y-r*.42)}" rx="${f1(r*.24)}" ry="${f1(r*.15)}" transform="rotate(-35 ${f1(x-r*.35)} ${f1(y-r*.42)})" fill="#fff"/>${q%2?`<circle cx="${x+r*.8}" cy="${y-r*.7}" r="9" fill="#fff" stroke="#A9CFE4" stroke-width="2.5"/>`:''}</g>`).join('')}</g>`;
+  // бруд — вісім окремих плям: зникають по одній, решта лишається повністю видимою
+  const DIRT=[[-86,-20,34],[86,44,30],[34,-56,32],[-64,54,33],[88,-32,31],[-30,-60,30],[8,48,34],[-4,-6,30]].map(([x,y,r],q)=>`<g class="db" transform="translate(${x} ${y}) rotate(${[0,160,75,200,120,20,185,260][q]}) scale(${f1(r/10)})"><path d="M-11 -1 Q-12 -8 -5 -7 Q-1 -11 4 -7 Q12 -8 11 0 Q13 6 6 7 Q1 11 -4 7 Q-12 8 -11 -1Z" fill="#EBC468" stroke="#CDA048" stroke-width=".9"/><path d="M-6 -1 Q-6 -5 -2 -4 Q2 -6 5 -3 Q8 1 4 3 Q0 6 -3 3 Q-7 3 -6 -1Z" fill="#D8A84C" fill-opacity=".75"/></g>`).join('');
   const FS=`<g ${stk(4.5).replace(D,'#7A5A2C')} fill="none"><path d="M-52 -26 L-26 -16 L-52 -6 M52 -26 L26 -16 L52 -6 M-14 30 Q0 18 14 30"/></g>`,FH=`<g ${stk(5)}><g transform="translate(-34 -16) scale(3)">${E(0,0,.9)}</g><g transform="translate(34 -16) scale(3)">${E(0,0,.9)}</g><path d="M-20 14 Q0 42 20 14 Q0 22 -20 14Z" fill="#E86A7A"/></g>${C(-62,12,13)}${C(62,12,13)}`;
   const LIP='M600 12 Q1010 4 1122 190 Q1206 375 1122 566 Q1010 746 600 738 Q190 746 78 566 Q-6 375 78 190 Q190 4 600 12Z',INN='M600 82 Q1000 72 1094 218 Q1158 375 1094 536 Q1000 678 600 668 Q200 678 106 536 Q42 375 106 218 Q200 72 600 82Z';
   const GUM='M40 40 H1160 V300 Q1120 262 1108 210 Q1080 128 984 126 Q890 128 872 204 Q856 252 840 204 Q822 128 728 126 Q634 128 616 204 Q600 252 584 204 Q566 128 472 126 Q378 128 360 204 Q344 252 328 204 Q310 128 216 126 Q120 128 92 210 Q80 262 40 300Z';
@@ -2212,24 +2265,24 @@ VIEWS.teeth=()=>{
     G.clear();const k=p?.655:1,ox=p?7:0,oy=p?300:0,X=x=>ox+x*k,Y=y=>oy+y*k;
     if(p)G.add(`<g ${stk(8)}><g transform="translate(250 170) scale(9)">${E(0,0,1.2)}</g><g transform="translate(550 170) scale(9)">${E(0,0,1.2)}</g><path d="M360 226 Q400 200 440 226 Q430 262 400 264 Q370 262 360 226Z" fill="#4A2E24"/></g>${C(140,250,38)}${C(660,250,38)}`);
     G.add(mouth).put(ox,oy,k);
-    const th=[...Array(N)].map((_,i)=>{const up=i<4,broken=i===bad&&!S.fix,sh=broken?BROKE:TOOTH,n=G.add(`<g ${up?'':'transform="scale(1 -1)"'}><path d="${sh}" fill="#FFFAEE" stroke="#CDB58C" stroke-width="4" stroke-linejoin="round"/><clipPath id="tc${i}"><path d="${sh}"/></clipPath><g clip-path="url(#tc${i})">${VOL}${GLOSS}</g><g class="dirt" clip-path="url(#tc${i})"><path d="M-130 -34 Q-100 -62 -72 -34 Q-48 -8 -22 -44 Q6 -70 30 -34 Q58 -6 80 -40 Q104 -58 130 -30 V110 H-130Z" fill="#F2D891"/><path d="M-130 30 Q-120 86 -62 80 Q-30 78 0 62 Q30 78 62 80 Q116 80 130 20 V110 H-130Z" fill="#E3B65E" fill-opacity=".45"/><path d="M-130 -30 Q-100 -58 -72 -30 Q-60 -14 -54 4 Q-46 14 -40 -2 Q-34 -24 -22 -40 Q6 -66 30 -30 Q36 -20 40 0 Q48 12 54 -6 Q62 -20 80 -36 Q104 -54 130 -26 V-6 Q108 -34 90 -12 Q84 14 72 8 Q60 26 46 20 Q34 22 26 -8 Q8 -40 -10 -18 Q-26 22 -44 24 Q-60 22 -72 -6 Q-98 -34 -130 -6Z" fill="#E6BC63" fill-opacity=".8"/><path d="M-130 -34 Q-100 -62 -72 -34 Q-48 -8 -22 -44 Q6 -70 30 -34 Q58 -6 80 -40 Q104 -58 130 -30" fill="none" stroke="#C6934A" stroke-width="10"/>${lit('M-104 0 Q-106 40 -84 60 Q-76 62 -80 52 Q-92 36 -92 2 Q-98 -8 -104 0Z M58 56 Q86 52 98 28 Q104 24 102 34 Q92 60 64 66 Q52 64 58 56Z',.42)}<path d="M-84 40 Q-78 28 -66 34 Q-54 36 -58 50 Q-62 62 -74 58 Q-88 54 -84 40Z M62 24 Q70 8 86 14 Q98 22 90 36 Q80 46 68 40 Q58 36 62 24Z" fill="#DDA94E"/><ellipse cx="24" cy="62" rx="12" ry="9" fill="#DDA94E"/><circle cx="-34" cy="66" r="6" fill="#DDA94E"/><circle cx="100" cy="0" r="6" fill="#DDA94E"/></g>${broken?`<path d="M124 6 L84 -2 L66 34 L34 22 L28 82" fill="none" stroke="#B08E5C" stroke-width="9" stroke-linejoin="round" stroke-opacity=".5"/>`+pathS('M66 34 L48 0 L58 -28 L44 -48 M48 0 L26 -10 M28 82 L8 50 L14 34 M84 -2 L92 -30 L82 -46','#8A6A3E',4,'stroke-opacity=".6" stroke-linecap="round" stroke-linejoin="round"'):''}</g><g class="fs" transform="translate(${broken?-26:0} 0)">${FS}</g><g class="fh">${FH}</g><g class="foam">${FOAM}</g>`).put(X(TX(i)),Y(TY(i)),k);
-      n.upd=()=>{const q=c=>n.el.querySelector(c),clean=S.dirt[i]<=0&&S.foam[i]<=0&&!(i===bad&&!S.fix);for(const [c,v] of [['.dirt',S.dirt[i]],['.foam',S.foam[i]]]){const e=q(c).style;e.opacity=v;e.display=v>0?'':'none'}q('.fs').style.opacity=S.foam[i]>.5?0:1;q('.fs').style.display=clean?'none':'';q('.fh').style.display=clean?'':'none'};n.upd();
+    const th=[...Array(N)].map((_,i)=>{const up=i<4,broken=i===bad&&!S.fix,sh=broken?BROKE:TOOTH,n=G.add(`<g ${up?'':'transform="scale(1 -1)"'}><path d="${sh}" fill="#FFFAEE" stroke="#CDB58C" stroke-width="4" stroke-linejoin="round"/><clipPath id="tc${i}"><path d="${sh}"/></clipPath><g clip-path="url(#tc${i})">${VOL}${GLOSS}</g><g class="dirt" clip-path="url(#tc${i})">${DIRT}</g>${broken?`<path d="M124 6 L84 -2 L66 34 L34 22 L28 82" fill="none" stroke="#B08E5C" stroke-width="9" stroke-linejoin="round" stroke-opacity=".5"/>`+pathS('M66 34 L48 0 L58 -28 L44 -48 M48 0 L26 -10 M28 82 L8 50 L14 34 M84 -2 L92 -30 L82 -46','#8A6A3E',4,'stroke-opacity=".6" stroke-linecap="round" stroke-linejoin="round"'):''}</g><g class="fs" transform="translate(${broken?-26:0} 0)">${FS}</g><g class="fh">${FH}</g><g class="foam">${FOAM}</g>`).put(X(TX(i)),Y(TY(i)),k);
+      n.upd=()=>{const q=c=>n.el.querySelector(c),clean=S.dirt[i]<=0&&S.foam[i]<=0&&!(i===bad&&!S.fix);const cnt=(c,m)=>n.el.querySelectorAll(c).forEach((e,z)=>e.style.display=z<m?'':'none');cnt('.db',Math.ceil(S.dirt[i]*8-.01));cnt('.fb',Math.ceil(S.foam[i]*10-.01));q('.fs').style.opacity=S.foam[i]>.4?0:1;q('.fs').style.display=clean?'none':'';q('.fh').style.display=clean?'':'none'};n.upd();
       G.tap(n,()=>0);n.el.classList.remove('dg');n.el.style.cursor='default';return n});
-    const inT=(n,q)=>Math.abs(q.x-n.x)<138*k&&Math.abs(q.y-n.y)<116*k;
+    const left=a=>a.map((v,i)=>({x:th[i].x,y:th[i].y,r:106*k,v})).filter(t=>t.v>0),inT=(n,q)=>Math.abs(q.x-n.x)<138*k&&Math.abs(q.y-n.y)<116*k;
     if(S.step===0){
       const gs=spots.map(([i,d],j)=>{if(!S.g[j])return null;const c=['#FF4FA3','#7BC950','#9B6BFF'][j],n=G.add(`<circle r="96" fill="#fff" fill-opacity="0"/><g class="bob">${cast('<circle r="60"/>',8,12,.2)}${[...Array(11)].map((_,z)=>{const a=(z*360/11+8)*Math.PI/180,q=66+(z%3)*7,cs=Math.cos(a),sn=Math.sin(a),l=lt(c,.12);return `<path d="M${f1(cs*46)} ${f1(sn*46)} L${f1(cs*q)} ${f1(sn*q)}" stroke="${l}" stroke-width="13" stroke-linecap="round"/><circle cx="${f1(cs*(q+4))}" cy="${f1(sn*(q+4))}" r="${9+z%2*2}" fill="${l}"/><circle cx="${f1(cs*(q+4)-2.5)}" cy="${f1(sn*(q+4)-3)}" r="3" fill="#fff" fill-opacity=".55"/>`}).join('')}
           <circle r="57" fill="${lt(c,.12)}"/><path d="M-44 -28 Q-22 -50 8 -48 Q44 -42 48 -4 Q48 34 14 48 Q-22 52 -42 24 Q-54 -4 -44 -28Z" fill="${dk(c,.12)}"/><path d="M49 -10 Q54 34 14 50 Q-22 54 -42 26 Q-14 40 14 32 Q42 22 49 -10Z" fill="#2b1f4a" fill-opacity=".16"/><g fill="${lt(c,.3)}" fill-opacity=".8"><ellipse cx="-27" cy="-36" rx="12" ry="7" transform="rotate(-35 -27 -36)"/><circle cx="-41" cy="-16" r="4.5"/><ellipse cx="30" cy="30" rx="9" ry="6" transform="rotate(-40 30 30)"/><circle cx="-26" cy="32" r="5"/></g>
           <circle cx="-20" cy="-9" r="17" fill="#fff"/><circle cx="21" cy="-9" r="15" fill="#fff"/><circle cx="-17" cy="-7" r="10.5" fill="#4A1C3A"/><circle cx="19" cy="-7" r="9.5" fill="#4A1C3A"/><circle cx="-13.5" cy="-11" r="3.6" fill="#fff"/><circle cx="22" cy="-10.5" r="3.2" fill="#fff"/><path d="M-34 -28 Q-26 -36 -14 -33 M36 -27 Q28 -34 16 -31" stroke="${dk(c,.5)}" stroke-width="4" fill="none" stroke-linecap="round"/><path d="M-15 21 Q2 12 18 20 Q14 36 1 36 Q-12 36 -15 21Z" fill="#4A1030"/><path d="M-7 32 Q1 25 10 31 Q6 36 1 36 Q-4 36 -7 32Z" fill="#E8607E"/><path d="M-9 18.6 L-3 25 L2 16.6Z" fill="#fff"/></g>`).put(X(TX(i)+(d>0?20:-10)),Y(TY(i)+(d>0?104:-104)),k*(p?1.15:1));
         G.tap(n,()=>{S.g[j]=0;G.lock(n);sfx.boing();G.star(n.x,n.y,20);say(pick(['Геть, мікробе!','Ой-ой, тікаю!','Бувай, мікробе!']));n.fly({x:n.x+(n.x<G.W/2?-900:900),y:n.y-300,r:700,s:.5},800,()=>n.del());if(!S.g.some(Boolean))G.next(nextStep,1000)});return n});
-      G.help=()=>{const n=gs.find((g,j)=>g&&S.g[j]);return n&&{x:n.x,y:n.y}};
+      G.todo=()=>gs.filter((g,j)=>g&&S.g[j]).map(n=>({x:n.x,y:n.y,r:84*k,v:1}));G.help=()=>{const n=gs.find((g,j)=>g&&S.g[j]);return n&&{x:n.x,y:n.y}};
     }else if(S.step===1){
       const br=G.add(`<g transform="rotate(${p?24:16})">${cast('<path d="M-72 0 Q-72 -36 -60 -36 H48 Q60 -34 60 0 Q96 6 120 18 L320 58 Q344 66 338 86 Q332 102 310 98 L110 56 Q80 50 50 36 H-55 Q-72 34 -72 18Z"/>',6,20,.24)}<path d="M52 -2 Q90 4 120 18 L320 58 Q344 66 338 86 Q332 102 310 98 L110 56 Q80 50 50 34Z" fill="#3FB4E8" stroke="#1F6F9E" stroke-width="5"/><path d="M150 25 L262 47 L254 84 L142 61Z" fill="#fff" fill-opacity=".85"/><path d="M166 30 L160 63 M190 35 L184 68 M214 39 L208 73 M238 44 L232 78" stroke="#8FD6F5" stroke-width="7"/>${[-60,-38,-16,6,28].map((x,j)=>`<rect x="${x}" y="-36" width="22" height="42" rx="6" fill="${j%2?'#F7FBFF':'#FFD968'}" stroke="${j%2?'#9DB7CC':'#D29A2E'}" stroke-width="3.5"/><path d="M${x+7} -30 V0 M${x+14} -30 V0" stroke="${j%2?'#C5D6E4':'#EDB945'}" stroke-width="2.5"/>`).join('')}<rect x="-72" y="0" width="132" height="36" rx="17" fill="#3FB4E8" stroke="#1F6F9E" stroke-width="5"/>${shd('M-68 20 Q-66 33 -55 33 H50 Q80 47 110 53 L310 95 Q328 98 335 84 Q326 90 312 86 L112 43 Q80 36 54 22Z',.15)}${lit('M-58 7 H44 Q82 14 116 26 L140 31 L138 37 L112 31 Q80 20 44 14 H-58 Q-63 10 -58 7Z',.6)}</g>`).put(p?400:905,p?900:392,p?.95:1);
-      G.tool={n:br,move:(q,d)=>{let hit=0;th.forEach((n,i)=>{if(inT(n,q)&&S.dirt[i]>0){hit=1;S.dirt[i]=Math.max(0,S.dirt[i]-d/(430*k));S.foam[i]=Math.min(.95,1-S.dirt[i]);if(S.dirt[i]<.1){S.dirt[i]=0;S.foam[i]=.95;sfx.snap()}n.upd()}});if(hit)rubS(3200,.09);if(!S.dirt.some(Boolean)){G.tool=null;br.fly(br.home,400);G.next(nextStep,600)}}};
-      G.help=()=>{const i=S.dirt.findIndex(v=>v>0);return i<0?null:{x:th[i].x-60*k,y:th[i].y,x2:th[i].x+60*k,y2:th[i].y,rub:1}};
+      G.tool={n:br,move:(q,d)=>{let hit=0;th.forEach((n,i)=>{if(inT(n,q)&&S.dirt[i]>0){hit=1;S.dirt[i]=Math.max(0,S.dirt[i]-d/(430*k));S.foam[i]=1-S.dirt[i];if(S.dirt[i]<.1){S.dirt[i]=0;S.foam[i]=1;sfx.snap();n.play('yes');G.star(n.x,n.y,10)}n.upd()}});if(hit)rubS(3200,.09);if(!S.dirt.some(Boolean)){G.tool=null;br.fly(br.home,400);G.next(nextStep,600)}}};
+      G.todo=()=>left(S.dirt);G.help=()=>{const i=S.dirt.findIndex(v=>v>0);return i<0?null:{x:th[i].x-60*k,y:th[i].y,x2:th[i].x+60*k,y2:th[i].y,rub:1}};
     }else if(S.step===2){
       const sh=G.add(`<g class="drops" fill="#7AD3FF" ${stk(3).replace(D,'#3A9AD0')}>${[[-40,16],[-14,34],[14,18],[40,36],[0,62]].map(([x,y])=>`<path d="M${x} ${y-14} Q${x+13} ${y+6} ${x} ${y+12} Q${x-13} ${y+6} ${x} ${y-14}Z"/>`).join('')}</g><g ${stk(6)}><path d="M20 -34 Q60 -70 120 -66 L300 -60 V-28 L124 -34 Q80 -36 50 -8Z" fill="#AFC0D4"/><path d="M-58 0 Q-50 -52 0 -54 Q50 -52 58 0Z" fill="#D7E3EF"/><rect x="-64" y="-8" width="128" height="17" rx="8" fill="#8499B5"/></g>${shd('M300 -44 L122 -50 Q74 -52 40 -22 L50 -8 Q80 -36 124 -34 L300 -28Z M20 -50 Q50 -44 56 -6 H26 Q36 -30 20 -50Z',.14)}${lit('M56 -52 Q84 -62 120 -60 L290 -54 V-49 L120 -54 Q86 -56 60 -46Z M-42 -10 Q-36 -42 -8 -46 Q-26 -36 -30 -10Z',.7)}`).put(p?400:890,p?900:375,p?1.1:1.05);
-      G.tool={n:sh,move:(q,d)=>{let hit=0;th.forEach((n,i)=>{if(S.foam[i]>0&&inT(n,{x:q.x,y:q.y+(i<4?0:10)})){hit=1;S.foam[i]=Math.max(0,S.foam[i]-d/(260*k));if(S.foam[i]<.12){S.foam[i]=0;tone(880+i*60,.2,'triangle',.14);G.star(n.x,n.y,8)}n.upd()}});if(hit)rubS(1100,.09);if(!S.foam.some(Boolean)){G.tool=null;sh.fly(sh.home,400);G.next(nextStep,700)}}};
-      G.help=()=>{const i=S.foam.findIndex(v=>v>0);return i<0?null:{x:th[i].x-60*k,y:th[i].y,x2:th[i].x+60*k,y2:th[i].y,rub:1}};
+      G.tool={n:sh,move:(q,d)=>{let hit=0;th.forEach((n,i)=>{if(S.foam[i]>0&&inT(n,{x:q.x,y:q.y+(i<4?0:10)})){hit=1;S.foam[i]=Math.max(0,S.foam[i]-d/(260*k));if(S.foam[i]<.12){S.foam[i]=0;tone(880+i*60,.2,'triangle',.14);n.play('yes');G.star(n.x,n.y,12)}n.upd()}});if(hit)rubS(1100,.09);if(!S.foam.some(Boolean)){G.tool=null;sh.fly(sh.home,400);G.next(nextStep,700)}}};
+      G.todo=()=>left(S.foam);G.help=()=>{const i=S.foam.findIndex(v=>v>0);return i<0?null:{x:th[i].x-60*k,y:th[i].y,x2:th[i].x+60*k,y2:th[i].y,rub:1}};
     }else if(S.step===3&&!S.fix){
       const t=th[bad],cx=70,cy=-44,pc=G.add(`<g transform="scale(1 -1) translate(${-cx} ${cy})">${cast(`<path d="${PIECE}"/>`,8,-12,.25)}<path d="${PIECE}" fill="#FFFAEE" stroke="#B79A68" stroke-width="5" stroke-linejoin="round"/>${shd('M124 6 Q120 84 62 86 Q44 87 28 82 L30 66 Q92 76 104 2Z',.09)}${lit('M70 40 L82 14 L92 14 L78 48Z',.8)}</g><circle r="70" fill="#fff" fill-opacity="0"/>`).put(p?400:600,p?885:380,k*1.35,14),tx=t.x+cx*k,ty=t.y+cy*k;
       G.drag(pc,{drop:()=>{if(!near(pc,tx,ty,130*(p?.9:1)))return false;S.fix=true;G.lock(pc);pc.fly({x:tx,y:ty,s:k,r:0},240,()=>{build(G.p);G.help=null;sfx.ding();G.star(tx,ty,30);const all=[...G.root.children].map(e=>e.__n).filter(n=>n&&n.upd);all.forEach((n,i)=>G.later(()=>{n.play('yes');tone(523+i*70,.16,'triangle',.12)},300+i*110));G.win('Зубки чистенькі та здорові!',2300)});return true}});
@@ -2292,7 +2345,7 @@ VIEWS.doctor=()=>{
         ${nail(-83,-158,-7)}${nail(-28,-198,-3)}${nail(34,-182,4)}${nail(90,-134,10,.9)}${nail(-150,-30,-26,.95)}
         <path d="M-88 334 Q8 316 106 334 L126 900 H-106Z" fill="${pat.st.outfitC}" stroke="${dk(pat.st.outfitC,.32)}" stroke-width="6"/>${shd('M62 352 H104 L122 900 H70 Q80 600 62 352Z M-88 352 Q8 380 106 352 V374 Q8 402 -89 374Z',.13)}${lit('M-66 390 Q-58 384 -52 390 L-60 620 H-78Z',.3)}<path d="M-96 330 Q8 308 114 330 L112 368 Q8 390 -94 368Z" fill="${lt(pat.st.outfitC,.25)}" stroke="${dk(pat.st.outfitC,.32)}" stroke-width="6"/>${shd('M70 322 L111 330 L109 366 L72 373Z',.12)}`).put(hx,hy,hs).el.style.pointerEvents='none';
       const [wx,wy]=P(14,200),wound=G.add(`<path d="M-58 -8 Q-62 -70 -6 -80 Q52 -84 58 -14 Q64 66 6 80 Q-50 82 -58 -8Z" fill="#F0625A" fill-opacity=".5"/><path d="M-44 -6 Q-46 -56 -4 -62 Q40 -64 44 -10 Q48 50 4 60 Q-38 60 -44 -6Z" fill="#E8443F" fill-opacity=".22"/>${pathS('M-32 -26 Q-6 -42 24 -52 M-38 20 Q0 4 32 -16 M-20 54 Q8 42 34 22','#A81F28',13,'stroke-linecap="round"')}${pathS('M-32 -28 Q-6 -44 24 -54 M-38 18 Q0 2 32 -18 M-20 52 Q8 40 34 20','#DE3A3C',8.5,'stroke-linecap="round"')}`).put(wx,wy,hs);wound.el.style.opacity=S.red;wound.el.style.pointerEvents='none';
-      const DS=[[-46,22,1],[8,-6,1.15],[52,40,.95],[-14,80,1.1],[-52,232,.8]],ds=DS.map(([x,y,s],i)=>{const n=G.add(`<path d="M-28 4 Q-36 -20 -12 -24 Q4 -38 20 -22 Q40 -14 30 8 Q26 30 2 24 Q-20 32 -28 4Z" fill="#6B5846" stroke="#4E3F31" stroke-width="3"/><path d="M-24 6 Q-18 26 2 21 Q24 27 28 6 Q18 17 2 14 Q-14 18 -24 6Z" fill="#4E3F31" fill-opacity=".55"/><circle cx="37" cy="23" r="7" fill="#6B5846"/><circle cx="-35" cy="-23" r="6" fill="#6B5846"/><circle cx="-6" cy="-7" r="7" fill="#4E3F31"/><circle cx="13" cy="-2" r="4" fill="#4E3F31"/><path d="M-20 -10 Q-16 -19 -7 -19" fill="none" stroke="#9A846C" stroke-width="4" stroke-linecap="round"/>`).put(...P(x,y),s*hs);n.el.style.opacity=S.dirt[i];n.el.style.pointerEvents='none';return n});
+      const DS=[[-46,22,1],[8,-6,1.15],[52,40,.95],[-14,80,1.1],[-52,232,.8]],ds=DS.map(([x,y,s],i)=>{const n=G.add(`<path d="M-28 4 Q-36 -20 -12 -24 Q4 -38 20 -22 Q40 -14 30 8 Q26 30 2 24 Q-20 32 -28 4Z" fill="#6B5846" stroke="#4E3F31" stroke-width="3"/><path d="M-24 6 Q-18 26 2 21 Q24 27 28 6 Q18 17 2 14 Q-14 18 -24 6Z" fill="#4E3F31" fill-opacity=".55"/><circle cx="37" cy="23" r="7" fill="#6B5846"/><circle cx="-35" cy="-23" r="6" fill="#6B5846"/><circle cx="-6" cy="-7" r="7" fill="#4E3F31"/><circle cx="13" cy="-2" r="4" fill="#4E3F31"/><path d="M-20 -10 Q-16 -19 -7 -19" fill="none" stroke="#9A846C" stroke-width="4" stroke-linecap="round"/>`).put(...P(x,y),s*hs);n.bs=s*hs;n.upd=()=>{const v=S.dirt[i];n.s=n.bs*(v>0?.45+.55*v:.001);n.draw()};n.upd();n.el.style.pointerEvents='none';return n});
       tray();
       const cot=S.step>0?null:G.add(`${cast('<path d="M-62 10 Q-76 -30 -42 -42 Q-22 -72 14 -56 Q54 -62 58 -24 Q80 6 52 32 Q34 64 -2 50 Q-46 60 -62 10Z"/>',11,14)}<path d="M-62 10 Q-76 -30 -42 -42 Q-22 -72 14 -56 Q54 -62 58 -24 Q80 6 52 32 Q34 64 -2 50 Q-46 60 -62 10Z" fill="#FBFBFE" stroke="#8F95B5" stroke-width="5"/>${shd('M-61 6 Q-46 56 -2 47 Q34 60 50 30 Q72 8 60 -20 Q60 16 34 26 Q6 40 -18 32 Q-48 32 -61 6Z',.08)}<g fill="none" stroke="#D5D9EA" stroke-width="4.5" stroke-linecap="round"><path d="M-46 -4 Q-52 -22 -36 -28 M2 -42 Q14 -48 24 -40 M44 -8 Q50 2 42 12 M-30 34 Q-20 40 -10 36"/></g>${[[-30,-34],[34,-20],[-44,10],[8,28],[18,-14],[-12,-10]].map(([x,y],i)=>K(x,y,3+i%3*1.6,'#DDE1EF')).join('')}`).put(...slot(0),p?1:1.15);
       const spr=S.step>1?null:G.add(`${cast('<path d="M-66 -30 H-20 Q-18 -38 -6 -38 H22 Q34 -38 34 -22 V20 Q50 22 50 44 V132 Q50 156 26 156 H-22 Q-46 156 -46 132 V44 Q-46 22 -20 20 V-8 H-66Z"/>',11,14)}
@@ -2300,13 +2353,13 @@ VIEWS.doctor=()=>{
         <path d="M-20 22 V-22 Q-20 -36 -6 -36 H22 Q34 -36 34 -22 V22Z" fill="#F4FBFE" stroke="#2A78A0" stroke-width="6"/>${shd('M12 -33 H22 Q31 -33 31 -22 V19 H12Z M-17 4 H31 V19 H-17Z',.09)}<rect x="-68" y="-30" width="54" height="22" rx="7" fill="#F4FBFE" stroke="#2A78A0" stroke-width="6"/><rect x="-22" y="82" width="48" height="50" rx="10" fill="#FFFDF7"/>${shd('M-22 122 H26 Q26 132 16 132 H-12 Q-22 132 -22 122Z',.1)}<path d="M2 91 v32 M-14 107 h32" stroke="#D6415B" stroke-width="10" stroke-linecap="round"/>`).put(slot(1)[0]+(p?0:4),slot(1)[1]-(p?36:50),p?.88:1.02);
       const pls=S.pl!=null?[]:PL.map((c,i)=>G.add(plaster(c)).put(...(p?S.step===2?slot(i):[650,846+i*48]:S.step===2?slot(i):[1012,560+i*46]),S.step===2?(p?.92:1.12):(p?.46:.5)));
       if(S.step===0){
-        G.tool={n:cot,move:(q,d)=>{let hit=0;ds.forEach((n,i)=>{if(S.dirt[i]>0&&near(n,q.x,q.y,82*hs)){hit=1;S.dirt[i]=Math.max(0,S.dirt[i]-d/330);if(S.dirt[i]<.12){S.dirt[i]=0;sfx.snap()}n.el.style.opacity=S.dirt[i]}});if(hit)rubS(1500,.06);if(!S.dirt.some(Boolean)){G.tool=null;cot.fly(cot.home,350);G.next(nextStep,500)}}};
-        G.help=()=>{const i=S.dirt.findIndex(v=>v>0);return i<0?null:{x:ds[i].x-50,y:ds[i].y,x2:ds[i].x+50,y2:ds[i].y,rub:1}};
+        G.tool={n:cot,move:(q,d)=>{let hit=0;ds.forEach((n,i)=>{if(S.dirt[i]>0&&near(n,q.x,q.y,82*hs)){hit=1;S.dirt[i]=Math.max(0,S.dirt[i]-d/330);if(S.dirt[i]<.12){S.dirt[i]=0;sfx.snap();G.star(n.x,n.y,12)}n.upd()}});if(hit)rubS(1500,.06);if(!S.dirt.some(Boolean)){G.tool=null;cot.fly(cot.home,350);G.next(nextStep,500)}}};
+        G.todo=()=>ds.map((n,i)=>({x:n.x,y:n.y,r:44*hs,v:S.dirt[i]})).filter(t=>t.v>0);G.help=()=>{const i=S.dirt.findIndex(v=>v>0);return i<0?null:{x:ds[i].x-50,y:ds[i].y,x2:ds[i].x+50,y2:ds[i].y,rub:1}};
       }else if(S.step===1){
-        let left=Math.round((S.red-.4)*10);G.tool={n:spr,move:(q,d)=>{const t=performance.now();if(!near({x:q.x-30,y:q.y},wx,wy,190)||t-(G.lp||0)<240)return;G.lp=t;left--;noise(.2,4200,.12);
+        let left=Math.round((S.red-.4)*10);const MED=[[-34,-34],[30,-44],[-4,-6],[34,14],[-34,28],[8,52]],md=()=>{while(meds.length<6-left){const [a,b]=MED[meds.length];meds.push(G.add('<path d="M-15 3 Q-17 -12 0 -14 Q17 -12 15 4 Q12 16 0 16 Q-12 16 -15 3Z" fill="#9FE08A" stroke="#5DA62B" stroke-width="3"/><ellipse cx="-5" cy="-6" rx="4.5" ry="3" fill="#fff" fill-opacity=".85"/>',{x:wx+a*hs,y:wy+b*hs,s:hs}))}meds.forEach(n=>n.el.style.pointerEvents='none')},meds=[];md();spr.el.parentNode.appendChild(spr.el);G.tool={n:spr,move:(q,d)=>{const t=performance.now();if(!near({x:q.x-30,y:q.y},wx,wy,190)||t-(G.lp||0)<240)return;G.lp=t;left--;noise(.2,4200,.12);
           for(let j=0;j<5;j++){const b=G.add('<circle r="9" fill="#9FE08A" stroke="#5DA62B" stroke-width="3"/>',{x:q.x-70,y:q.y-20});b.fly({x:wx+rnd(-60,60),y:wy+rnd(-70,70),s:.4},380,()=>b.del())}
-          S.red=.4+left*.1;wound.el.style.opacity=S.red;if(left<=0){G.tool=null;spr.fly(spr.home,350);G.next(nextStep,700)}}};
-        G.help=()=>({x:spr.x,y:spr.y,x2:wx+60,y2:wy});
+          S.red=.4+left*.1;wound.el.style.opacity=S.red;md();if(left<=0){G.tool=null;spr.fly(spr.home,350);G.next(nextStep,700)}}};
+        G.todo=()=>left>0?[{x:wx,y:wy,r:78*hs,v:left/6}]:[];G.help=()=>({x:spr.x,y:spr.y,x2:wx+60,y2:wy});
       }else if(S.pl==null){
         pls.forEach((n,i)=>G.drag(n,{drop:()=>{if(!near(n,wx,wy,170))return false;S.pl=i;G.lock(n);pls.forEach(m=>m!==n&&m.show(false));n.fly({x:wx,y:wy,s:1.02,r:-14},260,()=>{sfx.ding();G.star(wx,wy,26);G.later(out,1100)});return true}}));
         G.help=()=>({x:pls[0].x,y:pls[0].y,x2:wx,y2:wy});
