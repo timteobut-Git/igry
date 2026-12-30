@@ -17,7 +17,9 @@
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
 html,body{height:100%;margin:0}
-body{background:var(--bg);color:var(--ink);font:800 18px/1.2 Nunito,ui-rounded,system-ui,sans-serif;overflow:hidden;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;touch-action:manipulation;overscroll-behavior:none}
+body{background:var(--bg);color:var(--ink);font:800 18px/1.2 Nunito,ui-rounded,system-ui,sans-serif;overflow:hidden;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;touch-action:none;overscroll-behavior:none}
+/* щипок двома пальцями не збільшує сторінку (інакше гра «застрягає» збільшеною); гортання — лише там, де є що гортати */
+.grid,.home,.opts,.pal{touch-action:pan-y}.finds{touch-action:pan-x}
 button{font:inherit;color:inherit}
 #app{position:fixed;inset:0;display:flex;flex-direction:column;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
 .bar{flex:none;display:flex;align-items:center;gap:12px;padding:10px 14px;min-height:88px}
@@ -25,7 +27,7 @@ button{font:inherit;color:inherit}
 .btn{flex:none;width:68px;height:68px;border-radius:50%;border:0;padding:0;background:var(--card);box-shadow:0 5px 0 var(--sh);display:grid;place-items:center;cursor:pointer}
 .btn svg{width:40px;height:40px}
 .btn.on{background:#FFD23F}
-.btn:active,.tile:active,.pick:active,.target:active{transform:translateY(4px);box-shadow:0 1px 0 var(--sh)}
+.btn:active,.tile:active,.pick:active,.target:active,.btn.prs,.tile.prs,.pick.prs,.fc.prs,.sw.prs,.dsw2.prs{transform:translateY(4px);box-shadow:0 1px 0 var(--sh)}
 .btn:focus-visible,.tile:focus-visible,.pick:focus-visible,.sw:focus-visible,.target:focus-visible{outline:4px solid #3A86FF;outline-offset:3px}
 .stage{flex:1;position:relative;min-height:0;overflow:hidden}
 h1{margin:0;font-size:clamp(32px,5vw,52px);font-weight:900;line-height:1.05;text-align:center}
@@ -46,7 +48,7 @@ h1{margin:0;font-size:clamp(32px,5vw,52px);font-weight:900;line-height:1.05;text
 .target svg{width:64px;height:64px;flex:none}
 .stars{display:flex;gap:2px;flex:none;color:var(--ink)}
 .stars svg{width:34px;height:34px}
-.scene{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:manipulation}
+.scene{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
 .it{cursor:pointer}.rx{transform-box:fill-box;transform-origin:50% 100%}
 .it.wig .rx{animation:wig .5s}
 .it.yes .rx{animation:yay 1s}
@@ -118,7 +120,7 @@ h1{margin:0;font-size:clamp(32px,5vw,52px);font-weight:900;line-height:1.05;text
 .dsw2.on{transform:scale(1.12);border-color:var(--ink)}
 @media (max-aspect-ratio:1/1){.dwrap{flex-direction:column}.dpanel{width:100%;flex:1.1}.dstage{flex:1}.opts{grid-template-columns:repeat(5,minmax(0,1fr))}.slots{flex-direction:row}.dpal2{width:568px}}
 @media (max-width:600px){.opts{grid-template-columns:repeat(3,minmax(0,1fr))}.slots{flex-direction:column}}
-.tab:active,.opt:active,.slot:active{transform:translateY(4px);box-shadow:0 1px 0 var(--sh)}
+.tab:active,.opt:active,.slot:active,.tab.prs,.opt.prs,.slot.prs{transform:translateY(4px);box-shadow:0 1px 0 var(--sh)}
 .tab:focus-visible,.opt:focus-visible,.dsw2:focus-visible,.slot:focus-visible{outline:4px solid #3A86FF;outline-offset:3px}
 /* ===== кінець CSS v2 ===== */
 .dp{position:relative;background:#fff;border-radius:24px;box-shadow:0 6px 0 var(--sh);overflow:hidden;touch-action:none}
@@ -127,9 +129,7 @@ h1{margin:0;font-size:clamp(32px,5vw,52px);font-weight:900;line-height:1.05;text
 
 #ps{touch-action:none}
 .board{position:absolute;left:0;top:0;border-radius:6px}
-.pc{position:absolute;left:0;top:0;filter:drop-shadow(0 3px 2px rgba(0,0,0,.28));will-change:transform}
-.pc.lift{filter:drop-shadow(0 12px 8px rgba(0,0,0,.3))}
-.pc.ok{filter:none}
+.pc{position:absolute;left:0;top:0;will-change:transform}   /* тінь намальовано в самому шматочку: CSS-фільтр гальмує */
 .pc.gone{opacity:0;transition:opacity .5s}
 
 .over{position:fixed;inset:0;display:grid;place-items:center;background:rgba(31,35,64,.35);z-index:20;animation:fade .3s}
@@ -155,9 +155,9 @@ h1{margin:0;font-size:clamp(32px,5vw,52px);font-weight:900;line-height:1.05;text
 .tile>svg{filter:drop-shadow(3px 6px 0 rgba(43,31,74,.15))}
 .pick{box-shadow:0 6px 0 light-dark(rgba(90,45,70,.24),rgba(0,0,0,.45)),0 13px 14px rgba(60,30,70,.18)}
 .pick>svg:first-child,.pick.sq>img{box-shadow:0 0 0 2px rgba(60,30,70,.12)}
-.tile:active{box-shadow:0 2px 0 var(--d)}
+.tile:active,.tile.prs{box-shadow:0 2px 0 var(--d)}
 .btn,.tab,.opt,.fc{box-shadow:0 5px 0 light-dark(rgba(90,45,70,.2),rgba(0,0,0,.45)),0 9px 10px rgba(60,30,70,.14)}
-.btn:active,.tab:active,.opt:active{box-shadow:0 1px 0 var(--sh)}
+.btn:active,.tab:active,.opt:active,.btn.prs,.tab.prs,.opt.prs{box-shadow:0 1px 0 var(--sh)}
 .dp,.cbox{box-shadow:0 0 0 7px var(--card),0 14px 0 3px light-dark(#A9C9A6,rgba(0,0,0,.45)),0 20px 20px rgba(30,60,40,.2)}.dp{margin:7px}.cbox:not(.ci){background:var(--card)}
 .board{box-shadow:0 0 0 9px #fff,0 9px 0 9px #A48FDB,0 18px 22px 6px rgba(60,40,120,.25)}
 .dstage::before{display:none}
@@ -170,7 +170,7 @@ h1{margin:0;font-size:clamp(32px,5vw,52px);font-weight:900;line-height:1.05;text
 .tiles.c2,.tiles.c4{grid-template-columns:repeat(2,minmax(0,1fr))}
 @media (min-aspect-ratio:6/5){.tiles.c4{grid-template-columns:repeat(4,minmax(0,1fr))}}
 @media (min-width:700px) and (max-aspect-ratio:6/5){.tiles:not(.c2):not(.c4){grid-template-columns:repeat(6,minmax(0,1fr))}.tiles:not(.c2):not(.c4) .tile{grid-column:span 2}.tiles:not(.c2):not(.c4) .tile:nth-child(7){grid-column:2/span 2}}
-.gm{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;font-family:inherit}
+.gm,.gmb{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;font-family:inherit;will-change:transform}.gmb{pointer-events:none}   /* тло — окремий шар, не перемальовується, коли щось тягнуть */
 .gp{white-space:normal;line-height:1.1}
 .sp{width:68px;flex:none}
 .lv{font-size:28px;font-weight:900}
@@ -800,13 +800,28 @@ const SIZES=[{n:4,c:2,r:2},{n:6,c:3,r:2},{n:9,c:3,r:3}];
 
 /* ---------- звук і голос (безплатно, усе в пристрої) ---------- */
 const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
-let ac=null;
-function A(){if(!ac){try{ac=new (window.AudioContext||window.webkitAudioContext)()}catch(e){ac=null}}if(ac&&ac.state!=='running')try{ac.resume()?.catch?.(()=>{})}catch(e){}return ac}
-function tone(f,d=.15,type='sine',v=.2,t0=0,f2=0){const a=A();if(!a)return;const t=a.currentTime+t0,o=a.createOscillator(),g=a.createGain();o.type=type;o.frequency.setValueAtTime(f,t);if(f2)o.frequency.exponentialRampToValueAtTime(f2,t+d);g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(v,t+.01);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g).connect(a.destination);o.start(t);o.stop(t+d+.03)}
+/* Safari після повороту, дзвінка, блокування чи згортання лишає AudioContext «interrupted», «suspended» або «running» із застиглим часом.
+   Нагляд: пробуємо resume(), а не допомогло — на найближчому дотику створюємо новий контекст; чинна фраза лунає ще раз. */
+let ac=null,acBad=false,acTry=0,acGap=700,acSm=null,acPend=0;
+const acRun=()=>{acBad=false;acTry=0;acGap=700;acPend=0;voBack()};
+function A(){if(ac&&ac.state==='closed')ac=null;
+  if(!ac){try{const c=ac=new (window.AudioContext||window.webkitAudioContext)();acBad=false;acSm=null;acPend=0;nbuf=null;c.onstatechange=()=>{if(c===ac&&c.state==='running')acRun()}}catch(e){ac=null}}
+  if(ac&&ac.state!=='running')try{ac.resume()?.catch?.(()=>{})}catch(e){}return ac}
+const acRenew=()=>{const o=ac;ac=null;if(o)try{o.onstatechange=null;o.close()?.catch?.(()=>{})}catch(e){}try{navigator.audioSession.type='playback'}catch(e){}acTry=performance.now();acGap=Math.min(8000,acGap*1.6);return A()};
+// для звуків: поки контекст мовчить, не складати їх у чергу (інакше потім гримнуть усі разом)
+const sndA=()=>{const a=A();return !a||acBad||(a.state!=='running'&&++acPend>8)?null:a};
+setInterval(()=>{if(!ac||document.hidden||ac.state!=='running'){acSm=null;return}const n=performance.now(),c=ac.currentTime;
+  if(!acSm||acSm.a!==ac||c>acSm.c){acSm={a:ac,c,t:n};if(acBad)acRun()}
+  else if(!acBad&&n-acSm.t>550){acBad=true;const a=ac;try{a.suspend().then(()=>a.resume()).catch(()=>{})}catch(e){}}},250);
+function tone(f,d=.15,type='sine',v=.2,t0=0,f2=0){const a=sndA();if(!a)return;const t=a.currentTime+t0,o=a.createOscillator(),g=a.createGain();o.type=type;o.frequency.setValueAtTime(f,t);if(f2)o.frequency.exponentialRampToValueAtTime(f2,t+d);g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(v,t+.01);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g).connect(a.destination);o.start(t);o.stop(t+d+.03)}
 const sfx={pop:()=>tone(480,.12,'sine',.22,0,900),ding:()=>[523,659,784,1047].forEach((f,i)=>tone(f,.28,'triangle',.18,i*.09)),boop:()=>tone(300,.2,'triangle',.14,0,210),snap:()=>{tone(720,.07,'square',.05);tone(1040,.14,'sine',.16,.05)},fan:()=>[523,659,784,1047,1319].forEach((f,i)=>tone(f,.4,'triangle',.15,i*.12)),boing:()=>tone(260,.25,'sine',.2,0,620)};
 try{navigator.audioSession.type='playback'}catch(e){}   // iPad: голос чути й у беззвучному режимі
 /* Safari вмикає звук лише з «відпускання» пальця: пробуємо на кожному дотику, доки звук не піде (і знову після дзвінка чи блокування) */
-const unlock=()=>{if(ac&&ac.state==='running')return;const a=A();if(!a)return;try{const s=a.createBufferSource();s.buffer=a.createBuffer(1,1,22050);s.connect(a.destination);s.start()}catch(e){}};
+const unlock=e=>{if(ac&&ac.state==='running'&&!acBad)return;const n=performance.now();
+  if(e.type!=='pointerdown'&&ac&&(acBad?n-acTry>acGap:acTry&&n-acTry>acGap))acRenew();
+  const a=A();if(!a||a.state==='running')return;if(!acTry)acTry=n;try{const s=a.createBufferSource();s.buffer=a.createBuffer(1,1,22050);s.connect(a.destination);s.start()}catch(e){}};
+const acWake=()=>{acSm=null;if(!document.hidden&&ac&&ac.state!=='running')A()};
+document.addEventListener('visibilitychange',acWake);['pageshow','focus','orientationchange'].forEach(e=>addEventListener(e,acWake));try{navigator.audioSession.addEventListener('statechange',acWake)}catch(e){}
 ['pointerdown','pointerup','touchend','click','keydown'].forEach(e=>addEventListener(e,unlock,{capture:true,passive:true}));
 let voice=null,voicesKnown=false;
 function pickVoice(){try{const vs=speechSynthesis.getVoices();voicesKnown=vs.length>0;voice=vs.find(v=>/^uk/i.test(v.lang))||null}catch(e){}}
@@ -1353,13 +1368,22 @@ VOK['це м’який знак']??=VO['М’який знак.'];
 const voOf=x=>VO[x]||VOK[voKey(x)];
 const voRaw=new Map();let voSrc=null,voId=0,voBusy=false,preId=0;
 // файл вантажиться один раз, коли потрібен; невдачу не запам'ятовуємо — наступного разу спробуємо знову
-const voGet=f=>{if(!voRaw.has(f))voRaw.set(f,fetch(f).then(r=>{if(!r.ok)throw 0;return r.arrayBuffer()}).catch(()=>{voRaw.delete(f);return null}));return voRaw.get(f)};
+const voGet=f=>{if(!voRaw.has(f)){const c=new AbortController(),t=setTimeout(()=>c.abort(),8000);voRaw.set(f,fetch(f,{signal:c.signal}).then(r=>{if(!r.ok)throw 0;return r.arrayBuffer()}).catch(()=>{voRaw.delete(f);return null}).finally(()=>clearTimeout(t)))}return voRaw.get(f)};
 const voLoad=f=>Promise.race([voGet(f).then(b=>b&&new Promise((ok,no)=>{const p=A().decodeAudioData(b.slice(0),ok,no);p&&p.catch&&p.catch(no)})).catch(()=>null),new Promise(r=>setTimeout(r,4000,null))]);
 // наперед, по одному: те, що ось-ось прозвучить на цьому екрані
 function voPre(...t){if(!voOn)return;const id=++preId,q=[...new Set(t.flat().flatMap(x=>sents(x||'')).map(voOf).filter(f=>f&&!voRaw.has(f)))];const next=()=>{if(id===preId&&q.length)voGet(q.shift()).then(next)};setTimeout(next,500)}
-function hush(){voId++;voBusy=false;try{voSrc&&voSrc.stop()}catch(e){}voSrc=null;if(!voOn)try{speechSynthesis.cancel()}catch(e){}}
-function say(t,cb){if(!voOn)return sayTTS(t,cb);hush();const id=voId,q=sents(t).map(voOf).filter(Boolean);let fin=false;const end=()=>{if(id===voId)voBusy=false;if(!fin){fin=true;cb&&cb()}};voBusy=q.length>0;if(cb)setTimeout(end,2500+t.length*110);
-  q.forEach(voGet);const next=()=>{if(id!==voId)return end();const f=q.shift();if(!f)return end();voLoad(f).then(b=>{const a=A();if(id!==voId)return end();if(!b||!a)return next();const s=a.createBufferSource();s.buffer=b;s.connect(a.destination);s.onended=next;voSrc=s;s.start()}).catch(next)};next()}
+let voLost=null;
+function hush(){voId++;voBusy=false;voLost=null;const s=voSrc;voSrc=null;try{s&&s.stop()}catch(e){}if(!voOn)try{speechSynthesis.cancel()}catch(e){}}
+function say(t,cb){if(!voOn)return sayTTS(t,cb);hush();voPlay(sents(t).map(voOf).filter(Boolean),cb,2500+t.length*110)}
+// cb приходить завжди: кінець запису, новіша фраза, зламаний звук (≈1 с) або межа часу
+function voPlay(q,cb,max){const id=voId;let fin=false;const end=()=>{if(id===voId)voBusy=false;if(!fin){fin=true;cb&&cb()}};voBusy=q.length>0;if(cb)setTimeout(end,max);
+  q.forEach(voGet);const next=()=>{if(id!==voId)return end();const f=q.shift();if(!f)return end();voLoad(f).then(b=>{const a=A();if(id!==voId)return end();if(!b||!a)return next();
+    const s=a.createBufferSource(),c0=a.currentTime;let over=false,mute=0;s.buffer=b;s.connect(a.destination);
+    const done=ok=>{if(over)return;over=true;clearInterval(w);if(ok||id!==voId)return next();try{s.onended=null;s.stop()}catch(e){}voSrc=null;voLost={q:[f,...q],id,t:performance.now()};end();if(ac&&ac!==a&&ac.state==='running')voBack()};
+    const w=setInterval(()=>{if(id!==voId||a.currentTime-c0>b.duration+.4)return done(true);mute=a.state==='running'?0:mute+150;if(ac!==a||acBad||mute>1000)done(false)},150);
+    s.onended=()=>done(true);voSrc=s;s.start()}).catch(next)};next()}
+// звук повернувся — недоказана фраза лунає спочатку (якщо вона ще чинна)
+function voBack(){const L=voLost;voLost=null;if(L&&L.id===voId&&performance.now()-L.t<12000)voPlay(L.q)}
 // дочекатись кінця фрази, але не довше max — щоб похвала не обривала попереднє речення
 const quiet=(f,max=2500)=>{const t0=performance.now(),st=()=>voBusy&&performance.now()-t0<max?setTimeout(st,60):f();st()};
 function sayTTS(t,cb){let fin=false;const end=()=>{if(!fin){fin=true;cb&&cb()}};setTimeout(end,cb?1400+t.length*80:0);try{if(!('speechSynthesis' in window)||(!voice&&voicesKnown))return;speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);if(voice)u.voice=voice;u.lang=voice?voice.lang:'uk-UA';u.rate=.9;u.pitch=1.15;u.onend=end;speechSynthesis.speak(u)}catch(e){}}
@@ -1367,12 +1391,13 @@ function sayTTS(t,cb){let fin=false;const end=()=>{if(!fin){fin=true;cb&&cb()}};
 /* ---------- конфеті ---------- */
 const fx=document.getElementById('fx'),fc=fx.getContext('2d');let parts=[],raf=0;
 const COLS=['#FFD23F','#FF6B6B','#4CC9F0','#7BC950','#C77DFF','#FF9F1C','#FF6B9A'];
-function fxSize(){const r=devicePixelRatio||1;fx.width=innerWidth*r;fx.height=innerHeight*r;fc.setTransform(r,0,0,r,0,0)}
+fx.style.display='none';
+function fxSize(){const r=Math.min(devicePixelRatio||1,2);fx.width=innerWidth*r;fx.height=innerHeight*r;fc.setTransform(r,0,0,r,0,0)}
 fxSize();addEventListener('resize',fxSize);
 function starPath(c,r){c.beginPath();for(let i=0;i<10;i++){const a=-Math.PI/2+i*Math.PI/5,q=i%2?r*.45:r;c.lineTo(Math.cos(a)*q,Math.sin(a)*q)}c.closePath()}
 function burst(x,y,n=18){for(let i=0;i<n;i++){const a=Math.random()*Math.PI*2,s=3+Math.random()*6;parts.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s-2,g:.25,life:45+Math.random()*20,r:6+Math.random()*8,c:COLS[i%7],rot:Math.random()*6,vr:(Math.random()-.5)*.3,st:Math.random()<.6})}run()}
 function rain(){for(let i=0;i<120;i++)parts.push({x:Math.random()*innerWidth,y:-20-Math.random()*innerHeight*.8,vx:(Math.random()-.5)*2,vy:2+Math.random()*3,g:.05,life:240,r:7+Math.random()*9,c:COLS[i%7],rot:Math.random()*6,vr:(Math.random()-.5)*.2,st:Math.random()<.5});run()}
-function run(){if(raf||reduced)return;const step=()=>{fc.clearRect(0,0,innerWidth,innerHeight);parts=parts.filter(p=>p.life-->0&&p.y<innerHeight+40);for(const p of parts){p.vy+=p.g;p.x+=p.vx;p.y+=p.vy;p.rot+=p.vr;fc.save();fc.translate(p.x,p.y);fc.rotate(p.rot);fc.globalAlpha=Math.min(1,p.life/20);fc.fillStyle=p.c;if(p.st){starPath(fc,p.r);fc.fill()}else fc.fillRect(-p.r/2,-p.r/4,p.r,p.r/2);fc.restore()}raf=parts.length?requestAnimationFrame(step):0};raf=requestAnimationFrame(step)}
+function run(){if(raf||reduced)return;fx.style.display='';const step=()=>{fc.clearRect(0,0,innerWidth,innerHeight);parts=parts.filter(p=>p.life-->0&&p.y<innerHeight+40);for(const p of parts){p.vy+=p.g;p.x+=p.vx;p.y+=p.vy;p.rot+=p.vr;fc.save();fc.translate(p.x,p.y);fc.rotate(p.rot);fc.globalAlpha=Math.min(1,p.life/20);fc.fillStyle=p.c;if(p.st){starPath(fc,p.r);fc.fill()}else fc.fillRect(-p.r/2,-p.r/4,p.r,p.r/2);fc.restore()}raf=parts.length?requestAnimationFrame(step):0;if(!raf)fx.style.display='none'};raf=requestAnimationFrame(step)}
 
 /* ---------- каркас ---------- */
 const app=document.getElementById('app');
@@ -1383,6 +1408,34 @@ const B=(a,icon,label,cls='')=>`<button class="btn ${cls}" data-a="${a}" aria-la
 const bar=(left,mid='',right='')=>`<div class="bar">${left}<div class="mid">${mid}</div>${right}</div>`;
 const store={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 let act={},cleanup=null,state={v:'home'};
+/* ---------- дотики ----------
+   Кнопки спрацьовують від «відпустили палець на кнопці», а не від click: Safari не дає click, коли на екрані лежить ще один палець.
+   PT — пальці на екрані. Загублений (поворот, системний жест, згортання) звіряємо з touches і закриваємо pointercancel: предмет вертається додому. */
+const PT=new Map(),PR=new Map();let lastUp=-1e9,lastScr=-1e9;
+const now=()=>performance.now();
+const scrollBox=el=>{for(let p=el.parentElement;p&&p!==document.body;p=p.parentElement){const y=p.scrollHeight>p.clientHeight+2,x=p.scrollWidth>p.clientWidth+2;if(x||y){const c=getComputedStyle(p);if(y&&/auto|scroll/.test(c.overflowY)||x&&/auto|scroll/.test(c.overflowX))return p}}return null};
+const unpress=id=>{const q=PR.get(id);if(q){PR.delete(id);q.el.classList.remove('prs')}return q};
+addEventListener('pointerdown',e=>{if(e.button>0)return;PT.set(e.pointerId,{x:e.clientX,y:e.clientY,t:now(),m:0,el:e.target,touch:e.pointerType==='touch'});
+  const el=e.target.closest?.('button,#av');if(!el||now()-lastScr<90)return;PR.set(e.pointerId,{el,x:e.clientX,y:e.clientY,t:now(),sc:scrollBox(el)});el.classList.add('prs')},true);
+addEventListener('pointermove',e=>{const p=PT.get(e.pointerId);if(!p)return;if(!p.touch&&!e.buttons&&e.isTrusted){loseP(e.pointerId);return}
+  if(Math.hypot(e.clientX-p.x,e.clientY-p.y)>3)p.m=now();p.x=e.clientX;p.y=e.clientY;const q=PR.get(e.pointerId);if(q&&q.sc&&Math.hypot(p.x-q.x,p.y-q.y)>12)unpress(e.pointerId)},true);
+addEventListener('pointerup',e=>{PT.delete(e.pointerId);lastUp=now();const q=unpress(e.pointerId);if(!q||!q.el.isConnected)return;
+  const r=q.el.getBoundingClientRect(),m=q.sc?8:22;if(e.clientX<r.left-m||e.clientX>r.right+m||e.clientY<r.top-m||e.clientY>r.bottom+m)return;
+  // «назад» і «додому»: рука, що лежить на кнопці, або дотик, поки інший палець щось веде, з гри не виводять
+  if(e.pointerType==='touch'&&/^(back|home)$/.test(q.el.dataset.a)&&!q.el.closest('.over')&&(now()-q.t>1500||[...PT.values()].some(p=>now()-p.m<300)))return;
+  q.el.dispatchEvent(new MouseEvent('click',{bubbles:true,cancelable:true}))},true);
+addEventListener('pointercancel',e=>{PT.delete(e.pointerId);unpress(e.pointerId)},true);
+addEventListener('click',e=>{if(e.isTrusted&&e.detail>0&&now()-lastUp<800){e.stopImmediatePropagation();e.preventDefault()}},true);   // той самий дотик удруге
+addEventListener('scroll',()=>{lastScr=now()},{capture:true,passive:true});
+function loseP(id){const p=PT.get(id);PT.delete(id);unpress(id);const el=p&&p.el.isConnected?p.el:document.querySelector('svg.gm,#ps,#pc,#cc,#cv');el?.dispatchEvent(new PointerEvent('pointercancel',{pointerId:id,bubbles:true,pointerType:p?.touch?'touch':'mouse'}))}
+const loseAll=()=>[...PT].forEach(([id,p])=>p.touch&&loseP(id));
+const checkT=e=>{const T=[...e.touches].map(t=>[t.clientX,t.clientY]),t0=now();setTimeout(()=>{const L=[...PT].filter(([,p])=>p.touch&&p.t<=t0),x=L.length-T.length;
+  if(x>0)L.map(([id,p])=>[id,Math.min(1e9,...T.map(t=>Math.hypot(t[0]-p.x,t[1]-p.y)))]).sort((a,b)=>b[1]-a[1]).slice(0,x).forEach(q=>loseP(q[0]))})};
+['touchstart','touchend','touchcancel'].forEach(t=>addEventListener(t,checkT,{capture:true,passive:true}));
+document.addEventListener('visibilitychange',()=>{if(document.hidden)loseAll()});['pagehide','blur'].forEach(t=>addEventListener(t,loseAll));
+addEventListener('orientationchange',()=>{loseAll();try{scrollTo(0,0)}catch(e){}});
+['gesturestart','gesturechange','contextmenu','dragstart'].forEach(t=>document.addEventListener(t,e=>e.preventDefault(),{passive:false}));
+document.addEventListener('touchstart',e=>{const x=e.changedTouches[0].clientX;if((x<24||x>innerWidth-24)&&e.target.closest?.('.stage,.dp,.cbox'))e.preventDefault()},{passive:false});   // край екрана: жест «назад» у Safari
 app.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(b&&act[b.dataset.a])act[b.dataset.a](b)});
 function go(v,arg){if(cleanup){cleanup();cleanup=null}document.querySelectorAll('.over,.flyer').forEach(o=>o.remove());hush();act={home:()=>{sfx.pop();go('home')}};state={v,arg};app.dataset.v=v;app.style.setProperty('--vc',v==='cat'&&CATS[arg]?CATS[arg].c:'#FFD27A');VIEWS[v](arg)}
 function overlay(html,onBtn){const o=document.createElement('div');o.className='over';o.innerHTML=`<div class="box">${html}</div>`;o.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;sfx.pop();o.remove();onBtn(b.dataset.a)});document.body.appendChild(o);return o}
@@ -1428,7 +1481,7 @@ VIEWS.search=sid=>{
   act.fc=b=>{const i=+b.dataset.i;if(busy||got.has(order[i]))return;cur=i;sfx.pop();ask()};
   act.sound=()=>{if(got.size<order.length)say(q())};
   svg.addEventListener('pointerdown',e=>{
-    if(busy)return;let g=e.target.closest('.it');const w=started&&el(order[cur]);
+    let g=e.target.closest('.it');if(busy){if(g&&!g.classList.contains('yes')){replay(g);g.classList.add('wig');sfx.pop();setTimeout(()=>g.classList.remove('wig'),550)}return}const w=started&&el(order[cur]);
     if(w&&g!==w){const r=w.getBoundingClientRect(),mx=Math.max(0,(56-r.width)/2),my=Math.max(0,(56-r.height)/2);if(e.clientX>r.left-mx&&e.clientX<r.right+mx&&e.clientY>r.top-my&&e.clientY<r.bottom+my&&(mx||my))g=w}   // дрібне можна влучити поруч
     if(!g)return;const id=g.dataset.id,A=ART[id],i=order.indexOf(id);
     if(i>=0&&!got.has(id)){
@@ -1447,6 +1500,8 @@ VIEWS.search=sid=>{
 };
 
 /* ---------- Розмальовки ---------- */
+// чи веде хтось лінію просто зараз: палець, що лише лежить, не заважає «Назад» пам'ятати кожен мазок
+const drawing=pts=>[...pts.values()].some(p=>now()-(p.m||0)<250);
 VIEWS.pages=()=>{
   app.innerHTML=bar(B('home',IC.home,'Додому'),'<h1>Розмальовки</h1>','<span style="width:68px"></span>')+`<div class="grid">${PAGES.map(id=>id.startsWith('img:')?`<button class="pick sq" data-a="p" data-k="${id}" aria-label="${RASTER[id.slice(4)]}"><img src="img/${id.slice(4)}.png" alt=""></button>`:`<button class="pick sq" data-a="p" data-k="${id}" aria-label="${ART[id].n}"><svg viewBox="-6 -6 112 112">${itemG(id)}</svg></button>`).join('')}</div>`;
   lineArt(app);
@@ -1463,7 +1518,7 @@ VIEWS.color=id=>{
   const fit=()=>{const s=Math.floor(Math.min(paper.clientWidth,paper.clientHeight));if(!s)return;cbox.style.width=cbox.style.height=s+'px';const W=Math.round(s*dpr);if(pc.width===W)return;let old=null;if(pc.width>1){old=document.createElement('canvas');old.width=pc.width;old.height=pc.height;old.getContext('2d').drawImage(pc,0,0)}pc.width=pc.height=W;if(old)x.drawImage(old,0,0,W,W)};
   const ro=new ResizeObserver(fit);ro.observe(paper);fit();
   const snapC=()=>{const c=document.createElement('canvas');c.width=pc.width;c.height=pc.height;c.getContext('2d').drawImage(pc,0,0);return c};
-  const push=h=>{hist.push(h);if(hist.length>30)hist.shift()};
+  const push=h=>{hist.push(h);if(hist.length>30)hist.shift();const c=hist.filter(q=>q[0]==='p');if(c.length>10)hist.splice(hist.indexOf(c[0]),1)};
   const setTool=t=>{tool=t;pc.style.pointerEvents=t==='fill'?'none':'auto';ctools.querySelectorAll('.btn').forEach(b=>b.classList.toggle('on',b.dataset.t===t))};
   act.back=()=>{sfx.pop();go('pages')};
   act.tool=b=>{setTool(b.dataset.t);sfx.pop()};
@@ -1473,8 +1528,8 @@ VIEWS.color=id=>{
     if(!done&&[...pp.querySelectorAll('g .reg')].every(q=>q.getAttribute('fill')!=='#fff')){done=true;setTimeout(()=>{sfx.fan();rain();say('Яка гарна картинка!')},300)}});
   const pos=e=>{const r=pc.getBoundingClientRect();return{x:(e.clientX-r.left)*pc.width/r.width,y:(e.clientY-r.top)*pc.height/r.height}};
   const seg=(a,b,e)=>{const base=pc.width*(tool==='eraser'?.07:.035),w=e.pointerType==='pen'&&e.pressure>0?base*(.4+e.pressure):base;x.globalCompositeOperation=tool==='eraser'?'destination-out':'source-over';x.strokeStyle=cur;x.lineWidth=w;x.lineCap='round';x.lineJoin='round';x.beginPath();x.moveTo(a.x,a.y);x.lineTo(b.x,b.y);x.stroke()};
-  pc.addEventListener('pointerdown',e=>{e.preventDefault();try{pc.setPointerCapture(e.pointerId)}catch(_){}if(!pts.size)push(['p',snapC()]);const p=pos(e);pts.set(e.pointerId,p);seg(p,{x:p.x+.1,y:p.y},e)});
-  pc.addEventListener('pointermove',e=>{const last=pts.get(e.pointerId);if(!last)return;const evs=e.getCoalescedEvents?e.getCoalescedEvents():[e];for(const ev of (evs.length?evs:[e])){const p=pos(ev);seg(last,p,ev);last.x=p.x;last.y=p.y}});
+  pc.addEventListener('pointerdown',e=>{e.preventDefault();try{pc.setPointerCapture(e.pointerId)}catch(_){}if(!drawing(pts))push(['p',snapC()]);const p=pos(e);pts.set(e.pointerId,p);seg(p,{x:p.x+.1,y:p.y},e)});
+  pc.addEventListener('pointermove',e=>{const last=pts.get(e.pointerId);if(!last)return;const evs=e.getCoalescedEvents?e.getCoalescedEvents():[e];for(const ev of (evs.length?evs:[e])){const p=pos(ev);seg(last,p,ev);last.x=p.x;last.y=p.y}last.m=now()});
   const end=e=>pts.delete(e.pointerId);pc.addEventListener('pointerup',end);pc.addEventListener('pointercancel',end);
   cleanup=()=>ro.disconnect();
 };
@@ -1509,8 +1564,8 @@ VIEWS.colorImg=id=>{
   const seg=(a,b,e)=>{const base=N*(tool==='eraser'?.07:.035),w=e.pointerType==='pen'&&e.pressure>0?base*(.4+e.pressure):base;x.globalCompositeOperation=tool==='eraser'?'destination-out':'source-over';x.strokeStyle=cur;x.lineWidth=w;x.lineCap='round';x.lineJoin='round';x.beginPath();x.moveTo(a.x,a.y);x.lineTo(b.x,b.y);x.stroke();x.globalCompositeOperation='source-over'};
   cc.addEventListener('pointerdown',e=>{e.preventDefault();const p=pos(e);
     if(tool==='fill'){save();if(flood(p.x,p.y)){sfx.pop();burst(e.clientX,e.clientY,8)}else hist.pop();return}
-    try{cc.setPointerCapture(e.pointerId)}catch(_){}if(!pts.size)save();pts.set(e.pointerId,p);seg(p,{x:p.x+.1,y:p.y},e)});
-  cc.addEventListener('pointermove',e=>{const last=pts.get(e.pointerId);if(!last)return;const evs=e.getCoalescedEvents?e.getCoalescedEvents():[e];for(const ev of (evs.length?evs:[e])){const p=pos(ev);seg(last,p,ev);last.x=p.x;last.y=p.y}});
+    try{cc.setPointerCapture(e.pointerId)}catch(_){}if(!drawing(pts))save();pts.set(e.pointerId,p);seg(p,{x:p.x+.1,y:p.y},e)});
+  cc.addEventListener('pointermove',e=>{const last=pts.get(e.pointerId);if(!last)return;const evs=e.getCoalescedEvents?e.getCoalescedEvents():[e];for(const ev of (evs.length?evs:[e])){const p=pos(ev);seg(last,p,ev);last.x=p.x;last.y=p.y}last.m=now()});
   const end=e=>pts.delete(e.pointerId);cc.addEventListener('pointerup',end);cc.addEventListener('pointercancel',end);
   act.back=()=>{sfx.pop();go('pages')};
   act.tool=b=>{tool=b.dataset.t;ctools.querySelectorAll('.btn').forEach(q=>q.classList.toggle('on',q===b));sfx.pop()};
@@ -1535,8 +1590,8 @@ VIEWS.draw=()=>{
   const color=()=>tool==='eraser'?'#fff':tool==='rainbow'?`hsl(${hue=(hue+5)%360} 90% 55%)`:cur;
   const seg=(a,b,w)=>{ctx.lineCap='round';ctx.lineJoin='round';ctx.strokeStyle=color();ctx.lineWidth=w;ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);ctx.stroke()};
   const stamp=p=>{ctx.save();ctx.translate(p.x,p.y);ctx.rotate(Math.random()*1.2-.6);ctx.fillStyle=cur==='#FFFFFF'?pick(COLS):cur;ctx.strokeStyle=D;ctx.lineWidth=3;ctx.lineJoin='round';starPath(ctx,34);ctx.fill();ctx.stroke();ctx.restore();sfx.pop()};
-  cv.addEventListener('pointerdown',e=>{e.preventDefault();try{cv.setPointerCapture(e.pointerId)}catch(_){}if(!pts.size)save();const p=pos(e);if(tool==='stamp'){stamp(p);return}pts.set(e.pointerId,p);seg(p,{x:p.x+.01,y:p.y},width(e))});
-  cv.addEventListener('pointermove',e=>{const last=pts.get(e.pointerId);if(!last)return;const evs=e.getCoalescedEvents?e.getCoalescedEvents():[e];for(const ev of (evs.length?evs:[e])){const p=pos(ev);seg(last,p,width(ev));last.x=p.x;last.y=p.y}});
+  cv.addEventListener('pointerdown',e=>{e.preventDefault();try{cv.setPointerCapture(e.pointerId)}catch(_){}if(!drawing(pts))save();const p=pos(e);if(tool==='stamp'){stamp(p);return}pts.set(e.pointerId,p);seg(p,{x:p.x+.01,y:p.y},width(e))});
+  cv.addEventListener('pointermove',e=>{const last=pts.get(e.pointerId);if(!last)return;const evs=e.getCoalescedEvents?e.getCoalescedEvents():[e];for(const ev of (evs.length?evs:[e])){const p=pos(ev);seg(last,p,width(ev));last.x=p.x;last.y=p.y}last.m=now()});
   const end=e=>pts.delete(e.pointerId);cv.addEventListener('pointerup',end);cv.addEventListener('pointercancel',end);
   act.tool=b=>{tool=b.dataset.t;tools.querySelectorAll('.btn').forEach(x=>x.classList.toggle('on',x===b));sfx.pop()};
   act.c=b=>{cur=b.dataset.c;tools.style.color=cur;app.querySelectorAll('.sw').forEach(s=>s.classList.toggle('on',s===b));if(tool==='eraser'||tool==='rainbow')act.tool(tools.querySelector('[data-t="thin"]'));else tone(660,.08,'sine',.12)};
@@ -1620,16 +1675,16 @@ VIEWS.puzzle=i=>{
   // зубці: H[r][c] — шов під рядком r, V[r][c] — шов праворуч від стовпця c (1 = виступ униз/праворуч)
   const H=[...Array(G.r)].map(()=>[...Array(G.c)].map(()=>Math.random()<.5?1:-1)),V=[...Array(G.r)].map(()=>[...Array(G.c)].map(()=>Math.random()<.5?1:-1));
   const tabs=(c,r)=>[r?-H[r-1][c]:0,c<G.c-1?V[r][c]:0,r<G.r-1?H[r][c]:0,c?-V[r][c-1]:0];
-  const locked=new Set();let img=null,pieces=[],geo=null,drag=null,z=10,doneT=0,lastW=0,lastH=0,finished=false;
+  const locked=new Set();let img=null,pieces=[],geo=null,z=10,doneT=0,lastW=0,lastH=0,finished=false;const held=new Map();
   const url=P.src||URL.createObjectURL(new Blob([picSVG(P,'img',true)],{type:'image/svg+xml'}));
   img=new Image();img.onload=()=>build();img.src=url;
   function build(){
-    const W=ps.clientWidth,Ht=ps.clientHeight;if(!W||!Ht||!img.complete)return;lastW=W;lastH=Ht;
+    const W=ps.clientWidth,Ht=ps.clientHeight;if(!W||!Ht||!img.complete)return;held.clear();lastW=W;lastH=Ht;
     const dpr=Math.min(devicePixelRatio||1,2),m=16,land=W/Ht>1.15;
     let bw=finished?Math.min(W-2*m,(Ht-2*m)*1.5):land?Math.min(W*.5,(Ht-2*m)*1.5):Math.min(W-2*m,Ht*.45*1.5);const bh=bw/1.5;
     const bx=finished?(W-bw)/2:land?Math.max(m,(W*.5-bw)/2+m/2):(W-bw)/2,by=finished||land?(Ht-bh)/2:m;
     const tray=land?{x0:bx+bw+m,y0:m,x1:W-m,y1:Ht-m}:{x0:m,y0:by+bh+m,x1:W-m,y1:Ht-m};
-    const cw=bw/G.c,ch=bh/G.r,S=Math.min(cw,ch),pad=Math.ceil(S*.3);geo={bx,by,bw,bh,cw,ch,S,pad};
+    const cw=bw/G.c,ch=bh/G.r,S=Math.min(cw,ch),pad=Math.ceil(S*.27)+14;geo={bx,by,bw,bh,cw,ch,S,pad};
     const base=document.createElement('canvas');base.width=Math.round(bw*dpr);base.height=Math.round(bh*dpr);{const iw=img.naturalWidth||900,ih=img.naturalHeight||600,k=Math.max(base.width/iw,base.height/ih),sw=base.width/k,sh=base.height/k;base.getContext('2d').drawImage(img,(iw-sw)/2,(ih-sh)/2,sw,sh,0,0,base.width,base.height)}
     ps.innerHTML='';
     const bd=document.createElement('canvas');bd.className='board';bd.width=base.width;bd.height=base.height;bd.style.cssText=`width:${bw}px;height:${bh}px;transform:translate(${bx}px,${by}px)`;
@@ -1641,19 +1696,21 @@ VIEWS.puzzle=i=>{
     for(let r=0;r<G.r;r++)for(let c=0;c<G.c;c++){
       const idx=r*G.c+c,t=tabs(c,r),path=piecePath(pad,pad,cw,ch,t,S),pw=cw+2*pad,ph=ch+2*pad;
       const el=document.createElement('canvas');el.className='pc';el.width=Math.round(pw*dpr);el.height=Math.round(ph*dpr);el.style.width=pw+'px';el.style.height=ph+'px';
-      const x=el.getContext('2d');x.scale(dpr,dpr);x.save();x.clip(path);x.drawImage(base,pad-c*cw,pad-r*ch,bw,bh);x.restore();x.lineWidth=3;x.strokeStyle='rgba(255,255,255,.9)';x.stroke(path);x.lineWidth=1.2;x.strokeStyle='rgba(51,40,31,.55)';x.stroke(path);
+      const x=el.getContext('2d'),paint=m=>{x.setTransform(dpr,0,0,dpr,0,0);x.clearRect(0,0,pw,ph);if(m){x.save();x.shadowColor=`rgba(0,0,0,${m>1?.34:.28})`;x.shadowBlur=(m>1?12:4)*dpr;x.shadowOffsetY=(m>1?7:3)*dpr;x.fillStyle='#fff';x.fill(path);x.restore()}x.save();x.clip(path);x.drawImage(base,pad-c*cw,pad-r*ch,bw,bh);x.restore();x.lineWidth=3;x.strokeStyle='rgba(255,255,255,.9)';x.stroke(path);x.lineWidth=1.2;x.strokeStyle='rgba(51,40,31,.55)';x.stroke(path)};
       const tx=bx+c*cw-pad,ty=by+r*ch-pad,s=slots[idx],sx=tray.x0+((s%best)+.5)*tw/best,sy=tray.y0+(Math.floor(s/best)+.5)*th/rows;
-      const pc={idx,c,r,path,el,tx,ty,x:Math.min(Math.max(sx-cw/2-pad+(Math.random()-.5)*16,-pad),W-cw-pad),y:Math.min(Math.max(sy-ch/2-pad+(Math.random()-.5)*16,-pad),Ht-ch-pad),z:++z,ok:locked.has(idx)};
-      if(pc.ok){pc.x=tx;pc.y=ty;el.classList.add('ok');pc.z=1}
+      const pc={idx,c,r,path,el,paint,tx,ty,x:Math.min(Math.max(sx-cw/2-pad+(Math.random()-.5)*16,-pad),W-cw-pad),y:Math.min(Math.max(sy-ch/2-pad+(Math.random()-.5)*16,-pad),Ht-ch-pad),z:++z,ok:locked.has(idx)};
+      if(pc.ok){pc.x=tx;pc.y=ty;el.classList.add('ok');pc.z=1}paint(pc.ok?0:1);
       el.style.zIndex=pc.z;place(pc);ps.appendChild(el);pieces.push(pc)}
   }
-  const place=pc=>{pc.el.style.transform=`translate(${pc.x}px,${pc.y}px)`};
-  const hit=(x,y)=>{const g=geo;return pieces.filter(p=>!p.ok).sort((a,b)=>b.z-a.z).find(p=>{const lx=x-p.x,ly=y-p.y,m=10;return (lx>g.pad-m&&lx<g.pad+g.cw+m&&ly>g.pad-m&&ly<g.pad+g.ch+m)||hc.isPointInPath(p.path,lx,ly)})};
+  const place=pc=>{pc.el.style.transform=`translate(${pc.x}px,${pc.y}px)${pc.up?' scale(1.07)':''}`};
+  const hit=(x,y)=>{const g=geo;return pieces.filter(p=>!p.ok&&![...held.values()].some(d=>d.pc===p&&now()-d.m<180)).sort((a,b)=>b.z-a.z).find(p=>{const lx=x-p.x,ly=y-p.y,m=10;return (lx>g.pad-m&&lx<g.pad+g.cw+m&&ly>g.pad-m&&ly<g.pad+g.ch+m)||hc.isPointInPath(p.path,lx,ly)})};
   const at=e=>{const r=ps.getBoundingClientRect();return{x:e.clientX-r.left,y:e.clientY-r.top}};
-  ps.addEventListener('pointerdown',e=>{if(drag||!geo)return;const p=at(e),pc=hit(p.x,p.y);if(!pc)return;e.preventDefault();drag={pc,id:e.pointerId,dx:p.x-pc.x,dy:p.y-pc.y};pc.z=++z;pc.el.style.zIndex=pc.z;pc.el.style.transition='';pc.el.classList.add('lift');try{ps.setPointerCapture(e.pointerId)}catch(_){}tone(520,.07,'sine',.12)});
-  ps.addEventListener('pointermove',e=>{if(!drag||e.pointerId!==drag.id)return;const p=at(e);drag.pc.x=p.x-drag.dx;drag.pc.y=p.y-drag.dy;place(drag.pc)});
-  const drop=e=>{if(!drag||e.pointerId!==drag.id)return;const pc=drag.pc;drag=null;pc.el.classList.remove('lift');
-    if(Math.hypot(pc.x-pc.tx,pc.y-pc.ty)<geo.S*.38){pc.x=pc.tx;pc.y=pc.ty;pc.ok=true;locked.add(pc.idx);pc.el.style.transition='transform .15s';place(pc);pc.el.classList.add('ok');pc.z=1;pc.el.style.zIndex=1;sfx.snap();const r=ps.getBoundingClientRect();burst(r.left+pc.tx+geo.pad+geo.cw/2,r.top+pc.ty+geo.pad+geo.ch/2,14);
+  // кожен палець тримає свій шматочок; шматочок під нерухомим пальцем забирає новий дотик
+  ps.addEventListener('pointerdown',e=>{if(!geo||finished)return;const p=at(e),pc=hit(p.x,p.y);if(!pc)return;e.preventDefault();for(const [k,d] of held)if(d.pc===pc)held.delete(k);held.set(e.pointerId,{pc,dx:p.x-pc.x,dy:p.y-pc.y,m:now()});pc.z=++z;pc.el.style.zIndex=pc.z;pc.el.style.transition='';pc.el.classList.add('lift');pc.up=1;pc.paint(2);place(pc);try{ps.setPointerCapture(e.pointerId)}catch(_){}tone(520,.07,'sine',.12)});
+  ps.addEventListener('pointermove',e=>{const d=held.get(e.pointerId);if(!d)return;const p=at(e),pc=d.pc,x=p.x-d.dx,y=p.y-d.dy;if(Math.hypot(x-pc.x,y-pc.y)>2)d.m=now();pc.x=x;pc.y=y;place(pc)});
+  const drop=e=>{const d=held.get(e.pointerId);if(!d)return;held.delete(e.pointerId);const pc=d.pc;pc.el.classList.remove('lift');pc.up=0;pc.paint(1);place(pc);
+    {const W=ps.clientWidth,Ht=ps.clientHeight,g=geo;pc.x=Math.min(Math.max(pc.x,-g.pad-g.cw*.4),W-g.pad-g.cw*.6);pc.y=Math.min(Math.max(pc.y,-g.pad-g.ch*.4),Ht-g.pad-g.ch*.6);place(pc)}   // за край екрана шматочок не зникає
+    if(Math.hypot(pc.x-pc.tx,pc.y-pc.ty)<geo.S*.38){pc.x=pc.tx;pc.y=pc.ty;pc.ok=true;locked.add(pc.idx);pc.el.style.transition='transform .15s';place(pc);pc.el.classList.add('ok');pc.paint(0);pc.z=1;pc.el.style.zIndex=1;sfx.snap();const r=ps.getBoundingClientRect();burst(r.left+pc.tx+geo.pad+geo.cw/2,r.top+pc.ty+geo.pad+geo.ch/2,14);
       if(locked.size===G.c*G.r){finished=true;doneT=setTimeout(()=>{build();celebrate('Ура! Пазл готовий!',()=>go('puzzle',(i+1)%PUZ.length),()=>go('puzzles'))},450)}}};
   ps.addEventListener('pointerup',drop);ps.addEventListener('pointercancel',drop);
   let rt=0;const ro=new ResizeObserver(()=>{clearTimeout(rt);rt=setTimeout(()=>{if(Math.abs(ps.clientWidth-lastW)>2||Math.abs(ps.clientHeight-lastH)>2)build()},120)});ro.observe(ps);
@@ -1739,12 +1796,12 @@ const stk=(w=5)=>`stroke="${D}" stroke-width="${w}" stroke-linejoin="round" stro
 const rnd=(a,b)=>a+Math.random()*(b-a);
 const full=c=>`<rect x="-3000" y="-3000" width="7200" height="7000" fill="${c}"/>`;
 let nbuf=null,rubT=0;
-function noise(d=.12,f=2600,v=.06){const a=A();if(!a)return;if(!nbuf){nbuf=a.createBuffer(1,a.sampleRate*2,a.sampleRate);const c=nbuf.getChannelData(0);for(let i=0;i<c.length;i++)c[i]=Math.random()*2-1}const s=a.createBufferSource(),b=a.createBiquadFilter(),g=a.createGain(),t=a.currentTime;s.buffer=nbuf;s.loop=true;b.type='bandpass';b.frequency.value=f;b.Q.value=.8;g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(v,t+Math.min(.05,d/3));g.gain.linearRampToValueAtTime(.0001,t+d);s.connect(b).connect(g).connect(a.destination);s.start(t,Math.random());s.stop(t+d+.05)}
+function noise(d=.12,f=2600,v=.06){const a=sndA();if(!a)return;if(!nbuf){nbuf=a.createBuffer(1,a.sampleRate*2,a.sampleRate);const c=nbuf.getChannelData(0);for(let i=0;i<c.length;i++)c[i]=Math.random()*2-1}const s=a.createBufferSource(),b=a.createBiquadFilter(),g=a.createGain(),t=a.currentTime;s.buffer=nbuf;s.loop=true;b.type='bandpass';b.frequency.value=f;b.Q.value=.8;g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(v,t+Math.min(.05,d/3));g.gain.linearRampToValueAtTime(.0001,t+d);s.connect(b).connect(g).connect(a.destination);s.start(t,Math.random());s.stop(t+d+.05)}
 const rubS=(f,v)=>{const t=performance.now();if(t-rubT>130){rubT=t;noise(.13,f||2600,v||.07)}};
 const HAND=`<g transform="translate(-24 -6)" ${stk(5)}><path d="M18 58 V14 Q18 4 26 4 Q34 4 34 14 V40 Q36 34 43 36 Q49 37 50 43 Q53 38 59 41 Q64 43 64 49 Q68 46 73 49 Q78 52 77 60 L74 84 Q72 98 58 98 H40 Q32 98 27 90 L8 66 Q4 58 10 55 Q14 53 18 58Z" fill="#fff"/></g>`;
 function mk(id,right=''){
-  app.innerHTML=bar(B('back',IC.back,'Інші ігри'),'<div class="prompt gp" id="pr"></div>',right+B('sound',IC.speak,'Повторити'))+`<div class="stage"><svg class="gm" data-g="${id}"><g></g><g></g><g class="front"></g></svg></div>`;
-  const stage=$('.stage'),svg=$('.gm'),pr=$('#pr'),[bgEl,root,topEl]=svg.children,T=new Set(),live=new Map();
+  app.innerHTML=bar(B('back',IC.back,'Інші ігри'),'<div class="prompt gp" id="pr"></div>',right+B('sound',IC.speak,'Повторити'))+`<div class="stage"><svg class="gmb" aria-hidden="true"></svg><svg class="gm" data-g="${id}"><g><rect x="-3000" y="-3000" width="7200" height="7000" fill="none" pointer-events="all"/></g><g></g><g class="front"></g></svg></div>`;
+  const stage=$('.stage'),svg=$('.gm'),bgEl=$('.gmb'),pr=$('#pr'),[,root,topEl]=svg.children,T=new Set(),live=new Map();
   const G={svg,root,p:null,W:1200,H:750,on:true,text:'',tool:null,help:null,layout:null,bg:null};
   act.back=()=>{sfx.pop();upFrom(id)};
   act.sound=()=>{say(G.text);demo()};
@@ -1755,10 +1812,11 @@ function mk(id,right=''){
   // вузол: {x,y,s,r} — центр, масштаб, поворот
   G.add=(html,o={},parent=root)=>{
     const el=document.createElementNS(NS,'g');el.innerHTML=`<g class="rx">${ink(html)}</g>`;parent.appendChild(el);
-    const n=Object.assign({el,in:el.firstChild,x:0,y:0,s:1,r:0},o);el.__n=n;
-    n.draw=()=>{el.setAttribute('transform',`translate(${f1(n.x)} ${f1(n.y)}) rotate(${f1(n.r)}) scale(${n.s.toFixed(3)})`);return n};
-    n.put=(x,y,s=n.s,r=n.r)=>{n.tw=0;Object.assign(n,{x,y,s,r});n.home={x,y,s,r};return n.draw()};
+    const n=Object.assign({el,in:el.firstChild,x:0,y:0,s:1,r:0,oy:0},o);el.__n=n;
+    n.draw=()=>{el.setAttribute('transform',`translate(${f1(n.x)} ${f1(n.y-n.oy)}) rotate(${f1(n.r)}) scale(${n.s.toFixed(3)})`);return n};
+    n.put=(x,y,s=n.s,r=n.r)=>{n.tw=0;Object.assign(n,{x,y,s,r,oy:0});n.home={x,y,s,r};return n.draw()};
     n.fly=(to,ms=350,cb)=>{
+      if(n.oy&&to.oy==null&&![...live.values()].some(d=>d.n===n))to={...to,oy:0};
       const fin=()=>{Object.assign(n,to);n.draw();cb&&cb()};
       if(reduced){n.tw=0;fin();return n}
       const id=n.tw=Math.random(),a={};for(const k in to)a[k]=n[k];const t0=performance.now();
@@ -1780,11 +1838,13 @@ function mk(id,right=''){
   // крок рахується один раз, навіть якщо екран повернули й дію повторили до переходу
   G.next=(f,ms)=>{if(G.pend)return;G.pend=true;G.later(()=>G.quiet(()=>{G.pend=false;f()}),ms)};
   G.win=(t,ms=700)=>{if(G.done)return;G.help=null;G.done=true;G.later(()=>G.quiet(()=>celebrate(t,()=>go(id,nextScen(id,state.arg)),()=>upFrom(id))),ms)};
-  const fit=()=>{const w=stage.clientWidth,h=stage.clientHeight;if(!w||!h||!G.layout)return;const p=w/h<1;if(p===G.p)return;G.p=p;G.W=p?800:1200;G.H=p?1000:750;svg.setAttribute('viewBox',`0 0 ${G.W} ${G.H}`);bgEl.innerHTML=ink(G.bg(p));G.layout(p)};
-  const pt=e=>{const m=svg.getScreenCTM().inverse(),q=new DOMPoint(e.clientX,e.clientY).matrixTransform(m);return{x:q.x,y:q.y}};
+  const fit=()=>{const w=stage.clientWidth,h=stage.clientHeight;if(!w||!h||!G.layout)return;const p=w/h<1;if(p===G.p)return geo();G.p=p;G.W=p?800:1200;G.H=p?1000:750;for(const v of [svg,bgEl])v.setAttribute('viewBox',`0 0 ${G.W} ${G.H}`);geo();bgEl.innerHTML=ink(G.bg(p));G.layout(p)};
+  // екран → сцена; матрицю рахуємо на початку дотику й після зміни розміру, а не на кожен рух
+  let inv=null;const geo=()=>{const m=svg.getScreenCTM();if(m)inv=m.inverse()};
+  const ptXY=(x,y)=>({x:inv.a*x+inv.e,y:inv.d*y+inv.f});
   // рука показує, що робити, коли дитина зупинилась
   let hT=0;
-  const idle=()=>{clearTimeout(hT);topEl.innerHTML='';hT=setTimeout(demo,6500)};
+  const idle=()=>{clearTimeout(hT);if(topEl.firstChild)topEl.innerHTML='';hT=setTimeout(demo,6500)};
   const demo=()=>{clearTimeout(hT);if(!G.on)return;topEl.innerHTML='';const h=!G.done&&G.help&&G.help();if(h){
       const n=G.add(HAND,{x:h.x,y:h.y,s:1.1},topEl),x2=h.x2??h.x,y2=h.y2??h.y;
       if(h.path){let k=0;const st=()=>{const q=h.path[++k];q?n.fly({x:q[0],y:q[1]},130,st):G.later(()=>n.del(),350)};st()}
@@ -1793,26 +1853,40 @@ function mk(id,right=''){
       else n.fly({x:x2,y:y2},1300,()=>G.later(()=>n.del(),350))}
     hT=setTimeout(demo,7500)};
   G.idle=idle;
+  /* Дотики. live: палець → {n — вузол, tool — інструмент, wait — палець поруч, інструмента не веде, m — коли востаннє рухався}.
+     Нерухомий палець (рука, що тримає телефон) нічого не блокує: інструмент і предмет переходять до нового або того, що рухається. */
+  const still=d=>now()-d.m>180,toolOf=()=>[...live.values()].find(d=>d.tool&&!d.wait),px=k=>k*inv.a;
+  // щедра зона: предмет поруч із пальцем (до 24 px), якщо точно в предмет не влучили
+  const hitN=(e,tool)=>{const el=e.target.closest('.dg');if(el||e.pointerType==='mouse')return el&&el.__n;let best=null,bd=tool?12:24,bc=1e9;
+    for(const q of root.querySelectorAll('.dg')){const n=q.__n;if(!n||!n.kind||q.style.display==='none'||q.style.pointerEvents==='none')continue;const r=q.getBoundingClientRect(),X=e.clientX,Y=e.clientY,d=Math.hypot(Math.max(r.left-X,0,X-r.right),Math.max(r.top-Y,0,Y-r.bottom)),c=Math.hypot(X-r.x-r.width/2,Y-r.y-r.height/2);if(d<bd-.5||(d<=bd&&c<bc)){best=n;bd=Math.min(bd,d);bc=c}}return best};
+  const take=(d,p)=>{const o=toolOf();if(o&&o!==d)o.wait=true;d.wait=false;d.q=p;const t=d.tool;t.n.tw=0;t.n.x=p.x;t.n.y=p.y;t.n.draw()};
   svg.addEventListener('pointerdown',e=>{
-    if(!G.on||G.done)return;idle();const p=pt(e),el=e.target.closest('.dg'),n=el&&el.__n;
+    if(!G.on||G.done||e.button>0)return;geo();if(!inv)return;idle();const p=ptXY(e.clientX,e.clientY),tl=G.tool&&G.tool.n.kind!=='wait'?G.tool:null,n=hitN(e,tl),touch=e.pointerType==='touch';
     if(n&&n.kind==='tap'){n.h(n,p);return}
-    if(n&&n.kind==='drag'){if([...live.values()].some(d=>d.n===n))return;e.preventDefault();n.tw=0;live.set(e.pointerId,{n,dx:n.x-p.x,dy:n.y-p.y,p0:p,far:0});n.fly({s:n.home.s*(n.h.lift||1.12)},120);tone(520,.07,'sine',.12)}
-    else if(G.tool&&G.tool.n.kind!=='wait'&&![...live.values()].some(d=>d.tool)){e.preventDefault();const t=G.tool;t.n.tw=0;live.set(e.pointerId,{n:t.n,tool:t,p0:p,q:p});t.n.x=p.x;t.n.y=p.y;t.n.draw();t.move(p,18)}
+    if(n&&n.kind==='drag'){for(const [k,d] of live)if(d.n===n){if(!still(d))return;live.delete(k)}
+      e.preventDefault();n.tw=0;live.set(e.pointerId,{n,dx:n.x-p.x,dy:n.y-p.y,p0:p,far:0,m:now()});n.s*=1.04;n.draw();n.fly({s:n.home.s*(n.h.lift||1.12),oy:touch?px(14):0},90);tone(520,.07,'sine',.12);if(touch)try{navigator.vibrate?.(8)}catch(_){}}   // піднявся над пальцем
+    else if(tl){e.preventDefault();const o=toolOf(),d={n:tl.n,tool:tl,p0:p,q:p,m:now(),wait:true};live.set(e.pointerId,d);
+      if((!o||still(o))&&!(touch&&(e.clientX<22||e.clientX>innerWidth-22))){take(d,p);tl.move(p,18)}}   // з самого краю екрана — лише коли палець поїде
     else return;
     try{svg.setPointerCapture(e.pointerId)}catch(_){}
   });
-  svg.addEventListener('pointermove',e=>{const d=live.get(e.pointerId);if(!d)return;idle();const p=pt(e),n=d.n;
-    if(d.tool){if(G.tool!==d.tool)return;const dist=Math.hypot(p.x-d.q.x,p.y-d.q.y);
-      // швидкий мазок ділимо на кроки, щоб нічого не перестрибнути
-      const k=Math.max(1,Math.ceil(dist/40));for(let i=1;i<=k&&G.tool===d.tool;i++)d.tool.move({x:d.q.x+(p.x-d.q.x)*i/k,y:d.q.y+(p.y-d.q.y)*i/k},dist/k);
-      d.q=p;n.x=p.x;n.y=p.y;n.draw();return}
-    d.far=Math.max(d.far,Math.hypot(p.x-d.p0.x,p.y-d.p0.y));n.x=p.x+d.dx;n.y=p.y+d.dy;n.draw()});
-  const up=(e,ok)=>{const d=live.get(e.pointerId);if(!d)return;live.delete(e.pointerId);const n=d.n;if(n.gone)return;if(d.tool){if(G.tool===d.tool)n.fly(n.home,450);return}
-    if(ok&&d.far<14){n.h.tap?.(n);n.back();return}
-    if(!ok||!n.h.drop(n)){if(ok)sfx.boop();n.back()}};
-  svg.addEventListener('pointerup',e=>up(e,true));svg.addEventListener('pointercancel',e=>up(e,false));
+  // рух — раз на кадр
+  let rq=0;const step=d=>{const L=d.mv;if(!L)return;d.mv=null;const n=d.n;
+    if(d.tool){if(G.tool!==d.tool)return;for(const [x,y] of L){const p=ptXY(x,y);
+        if(d.wait){if(Math.hypot(p.x-d.p0.x,p.y-d.p0.y)<px(8))continue;const o=toolOf();if(o&&!still(o)){d.p0=p;continue}take(d,d.p0)}
+        const q=d.q,dist=Math.hypot(p.x-q.x,p.y-q.y),k=Math.max(1,Math.ceil(dist/40));   // швидкий мазок ділимо на кроки, щоб нічого не перестрибнути
+        for(let i=1;i<=k&&G.tool===d.tool;i++)d.tool.move({x:q.x+(p.x-q.x)*i/k,y:q.y+(p.y-q.y)*i/k},dist/k);
+        d.q=p;if(G.tool!==d.tool)return;n.x=p.x;n.y=p.y}
+      if(!d.wait)n.draw();return}
+    let p;for(const [x,y] of L){p=ptXY(x,y);d.far=Math.max(d.far,Math.hypot(p.x-d.p0.x,p.y-d.p0.y))}n.x=p.x+d.dx;n.y=p.y+d.dy;n.draw()};
+  const flush=()=>{rq=0;if(!G.on)return;idle();for(const d of [...live.values()])step(d)};
+  svg.addEventListener('pointermove',e=>{const d=live.get(e.pointerId);if(!d)return;const L=d.mv||(d.mv=[]),z=d.c||[1e9,0];if(Math.hypot(e.clientX-z[0],e.clientY-z[1])>3){d.m=now();d.c=[e.clientX,e.clientY]}L.push([e.clientX,e.clientY]);if(!rq)rq=requestAnimationFrame(flush)});
+  const up=(e,ok)=>{const d=live.get(e.pointerId);if(!d)return;if(ok)step(d);live.delete(e.pointerId);const n=d.n;if(n.gone)return;if(d.tool){if(G.tool===d.tool&&!d.wait)n.fly(n.home,450);return}
+    if(ok&&d.far<Math.max(14,px(10))){n.h.tap?.(n);n.back();return}
+    const tw=n.tw;if(!ok||!n.h.drop(n)){if(ok)sfx.boop();n.back()}else if(n.oy&&!n.gone&&n.tw===tw)n.fly({s:n.s},120)};
+  svg.addEventListener('pointerup',e=>up(e,true));svg.addEventListener('pointercancel',e=>up(e,false));svg.addEventListener('lostpointercapture',e=>{if(e.target===svg)up(e,false)});
   const ro=new ResizeObserver(fit);ro.observe(stage);
-  cleanup=()=>{G.on=false;ro.disconnect();T.forEach(clearTimeout);clearTimeout(hT)};
+  cleanup=()=>{G.on=false;live.clear();cancelAnimationFrame(rq);ro.disconnect();T.forEach(clearTimeout);clearTimeout(hT)};
   return G;
 }
 const near=(n,x,y,r)=>Math.hypot(n.x-x,n.y-y)<r;
