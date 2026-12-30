@@ -1,0 +1,51 @@
+/* ===== МІСТЕЧКО  ===== */
+body{background:#4A3A78}
+#app{padding:0;background:#86CB58}
+.town{position:absolute;inset:0;overflow:hidden;will-change:transform}
+.tbg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.hs{position:absolute;border:0;padding:0;background:none;cursor:pointer;pointer-events:none;transform-origin:50% 94%;transition:transform .16s}
+.hs svg{width:100%;height:100%;overflow:visible;display:block}.hs .hit{pointer-events:auto}
+.hs.prs{transform:scale(.95)}.hs.hop{animation:hop .5s}
+.hs:focus-visible{outline:none}.hs:focus-visible .hit{stroke:#fff;stroke-width:8}
+@keyframes hop{30%{transform:scale(1.08,.92)}60%{transform:translateY(-6%) scale(.97,1.05)}100%{transform:none}}
+.mcar,.mcl,.mpl{position:absolute;left:0;pointer-events:none;will-change:transform;animation:drvL linear infinite}
+.mcar i{display:block;width:100%;height:100%}.mcar svg,.mcl svg,.mpl svg{display:block;width:100%;height:auto;overflow:visible}
+.mcar.rt{animation-name:drvR}.mcar.rt i{transform:scaleX(-1)}
+.mcl{animation-name:drvR;z-index:1}.mpl{z-index:2;animation-duration:34s;animation-delay:-13s}
+@keyframes drvL{from{transform:translateX(var(--w))}to{transform:translateX(-110%)}}
+@keyframes drvR{from{transform:translateX(-110%)}to{transform:translateX(var(--w))}}
+.pk,.pk2,.fl1,.fl2,.sw1,.sm1,.sm2,.gc,.gd,.br,.fg,.prop{transform-box:fill-box}
+.pk{animation:pk 7s ease-in-out infinite}@keyframes pk{0%,12%{transform:translateY(70%)}18%,60%{transform:none}30%{transform:rotate(-5deg)}45%{transform:rotate(5deg)}68%,100%{transform:translateY(70%)}}
+.pk2{animation:pk2 5s ease-in-out infinite}@keyframes pk2{0%,20%,100%{transform:translateY(34%)}35%,80%{transform:none}}
+.fl1{animation:fl 3.6s ease-in-out infinite}.fl2{animation:fl 4.4s ease-in-out -1s infinite}@keyframes fl{50%{transform:translateY(-9px)}}
+.sw1{transform-origin:60% 100%;animation:swy 3.4s ease-in-out infinite}@keyframes swy{0%,100%{transform:rotate(-4deg)}50%{transform:rotate(5deg)}}
+.sm1{animation:sm 6s ease-in-out infinite}.sm2{animation:sm 7s ease-in-out -3s infinite}@keyframes sm{50%{transform:translate(26px,-14px)}}
+.gc{animation:gc 6s ease-in-out infinite}@keyframes gc{0%,30%,100%{transform:none}50%,75%{transform:translateX(-10px)}}
+@media (prefers-reduced-motion:reduce){.mcar,.mcl,.mpl{animation:none;transform:translateX(var(--p))}.pk,.pk2,.fl1,.fl2,.sw1,.sm1,.sm2,.gc{animation:none}}
+
+/* кімната очікування */
+.wait{position:absolute;inset:0;overflow-x:auto;overflow-y:hidden;touch-action:pan-x;-webkit-overflow-scrolling:touch;scrollbar-width:none}.wait::-webkit-scrollbar{display:none}
+.str{position:relative;height:100%}.wbg{position:absolute;left:0;top:0;display:block}
+.wp{position:absolute;border:0;padding:0;background:none;cursor:pointer;transform-origin:50% 90%;transition:transform .16s;touch-action:pan-x}
+.wp>svg{width:100%;height:100%;display:block;overflow:visible}.wp.prs{transform:scale(.95)}.wp.hop{animation:hop .5s}
+.wp:focus-visible{outline:5px solid #fff;outline-offset:-4px;border-radius:30px}
+.bb{transform-box:fill-box;transform-origin:40% 100%;animation:bb 3.2s ease-in-out infinite}.wp:nth-of-type(2n) .bb{animation-delay:-1.3s}.wp:nth-of-type(3n) .bb{animation-delay:-2.2s}
+@keyframes bb{0%,70%,100%{transform:none}80%{transform:scale(1.08) rotate(3deg)}90%{transform:scale(1.03) rotate(-3deg)}}
+.crn{position:absolute;z-index:30;width:60px;height:60px;border-radius:50%;border:0;padding:0;background:rgba(255,255,255,.86);box-shadow:0 3px 0 rgba(43,31,74,.22);display:grid;place-items:center;cursor:pointer}
+.crn svg{width:34px;height:34px}.crn.prs{transform:translateY(3px);box-shadow:none}.crn:focus-visible{outline:4px solid #6A4FB8}
+.crn.l{left:calc(14px + env(safe-area-inset-left));top:calc(14px + env(safe-area-inset-top))}
+.crn.ar{top:calc(50% - 38px);width:76px;height:76px}.crn.ar svg{width:46px;height:46px}.crn.rr{right:calc(12px + env(safe-area-inset-right))}.crn.ll{left:calc(12px + env(safe-area-inset-left))}.crn.off{display:none}
+@media (max-height:480px){.crn{width:50px;height:50px}.crn svg{width:28px;height:28px}.crn.ar{width:62px;height:62px;top:calc(50% - 31px)}}
+/* сцена на весь екран: без смуги, малі кнопки в кутках */
+#app[data-v] .bar:has(.gp){position:absolute;z-index:30;inset:0 0 auto;background:none;min-height:0;padding:calc(12px + env(safe-area-inset-top)) calc(12px + env(safe-area-inset-right)) 0 calc(12px + env(safe-area-inset-left));justify-content:space-between;pointer-events:none}
+.bar:has(.gp) .gp{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.bar:has(.gp) .btn{pointer-events:auto;width:54px;height:54px;background:rgba(255,255,255,.82);box-shadow:0 3px 0 rgba(43,31,74,.2)}.bar:has(.gp) .btn svg{width:32px;height:32px}
+@media (max-height:480px){.bar:has(.gp) .btn{width:46px;height:46px}.bar:has(.gp) .btn svg{width:27px;height:27px}}
+@media (prefers-reduced-motion:reduce){.bb{animation:none}}
+
+.grm{transform-box:fill-box;transform-origin:50% 60%;animation:grm 1.1s ease-in-out infinite}@keyframes grm{0%,100%{transform:rotate(-7deg)}50%{transform:rotate(8deg) translateY(-4px)}}
+@media (prefers-reduced-motion:reduce){.grm{animation:none}}
+.wait[data-r='3']~.crn.ar{top:calc(66.6% - 38px)}
+.wait[data-r='1']~.crn.ar{top:calc(44% - 34px)}
+
+.bar:has(.gp) .btn.lv.on,.bar:has(.gp) .lv.on{background:#FFD23F}

@@ -518,3 +518,4 @@ scn('pharmacy','Аптека','#B5EBD2',()=>`${re(-10,150,220,60,0,'#D9A46B')}`+
   fin(G,APT,P,()=>pk())]);
   function pk(){return `<g transform="translate(0 92) scale(.34)">${pak()+[0,1,2].map(i=>`<g transform="translate(${-46+i*46} -42) scale(.54)">${LIK[ND[i]]}</g>`).join('')+pakF}</g>`}
   function stl2(){mute(G.add(`<path d="M-3000 850 H4200 V2400 H-3000Z" ${sw('#C98F56',5)}/>${lit('M-3000 856 H4200 V872 H-3000Z',.3)}`))}});
+window.__doctor={pac,DOC,KAB,mood,vazon,kush,okno,shtory,shafa,hodyn,plak,polyt,zap,tP,I,gips,okul,sharf,SHF,KR,swell,shvyd,LIK,pov,PEL,igr,smPl,PLC,zhyr,kistky,nal,crs,BH,TEARS,brow,ranka,skal};   // малюнки для vyhliad/mistechko.js
