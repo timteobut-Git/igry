@@ -163,6 +163,13 @@ h1{margin:0;font-size:clamp(32px,5vw,52px);font-weight:900;line-height:1.05;text
 .tear{animation:tr 1.6s ease-in infinite}@keyframes tr{0%{transform:translateY(-4px);opacity:0}30%{opacity:1}100%{transform:translateY(14px);opacity:0}}
 .drops{animation:drp .5s linear infinite}@keyframes drp{from{transform:translateY(-6px)}to{transform:translateY(16px)}}
 @media (max-width:600px){.gp{font-size:17px}.lv{font-size:22px;width:44px;height:44px}.sp{width:56px}}
+/* телефон: «Одягни» стоячи — усе видно одразу */
+@media (max-width:600px) and (max-aspect-ratio:1/1){.dwrap{padding:0 10px 10px;gap:8px}.dpanel{flex:1.45;gap:6px}.tabs{flex-wrap:nowrap;gap:6px}.tab{width:52px;height:52px;border-radius:15px;flex:0 1 52px}.opts{grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;padding:6px}.opt{border-radius:16px}.crow{gap:8px}.slots{gap:6px}.slot{width:48px;height:48px}.dpal2{grid-template-columns:repeat(6,minmax(0,44px));gap:6px;width:auto;flex:1}.dsw2{width:100%;height:auto;aspect-ratio:1;border-width:4px}}
+/* телефон лежачи */
+@media (max-height:500px) and (min-aspect-ratio:6/5){.bar{min-height:58px;padding:5px 12px}.btn{width:48px;height:48px}.btn svg{width:30px;height:30px}h1{font-size:28px}.sp{width:48px}
+.cwrap{padding:0 12px 8px;gap:10px}.side{gap:7px}.pal{grid-template-columns:repeat(2,44px);gap:6px 8px;align-content:safe center}.sw{width:44px;height:44px;border-width:4px}
+.dwrap{padding:0 12px 8px;gap:10px}.dpanel{width:58%;gap:5px}.tabs{flex-wrap:nowrap;gap:6px}.tab{width:46px;height:46px;border-radius:14px}.opts{grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;padding:6px}.opt{border-radius:16px}.crow{gap:8px}.slots{flex-direction:column;gap:4px}.slot{width:42px;height:42px}.dpal2{grid-template-columns:repeat(9,minmax(0,40px));gap:5px;width:auto;flex:1}.dsw2{width:100%;height:auto;aspect-ratio:1;border-width:3px}
+.home{padding:8px 16px 14px;gap:10px}.tiles:not(.c2):not(.c4){gap:12px;width:min(100%,600px)}.tiles:not(.c2):not(.c4) .tile{font-size:17px;padding:6px 6px 10px;border-radius:22px;gap:2px}.tiles:not(.c2):not(.c4) .tile svg{width:auto;height:88px}}
 /* ===== кінець CSS v3 ===== */
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
@@ -794,12 +801,12 @@ VIEWS.search=sid=>{
   // на вузькому (вертикальному) екрані трохи наближаємо картинку; шукаємо лише видимих
   let x0=0,vw=SW;
   const fitView=()=>{const W=stage.clientWidth,Hh=stage.clientHeight;if(!W||!Hh)return;vw=Math.min(SW,Math.max(SW*.72,W/Hh*SH));x0=(SW-vw)/2;svg.setAttribute('viewBox',`${f1(x0)} 0 ${f1(vw)} ${SH}`)};
-  fitView();const ro=new ResizeObserver(fitView);ro.observe(stage);
+  fitView();
   const asked=ASKED[sid]||(ASKED[sid]=new Set());
-  const vis=S.items.filter(it=>it.x-30*it.s>=x0&&it.x+30*it.s<=x0+vw).map(i=>i.id);
+  const seen=()=>S.items.filter(it=>it.x-30*it.s>=x0&&it.x+30*it.s<=x0+vw).map(i=>i.id),vis=seen();
   let pool=vis.filter(id=>!asked.has(id));if(pool.length<N){asked.clear();pool=vis}
   const order=shuffle(pool).slice(0,N);order.forEach(id=>asked.add(id));
-  const got=new Set();let cur=0,busy=false,hintT=0;
+  const got=new Set();let cur=0,busy=false,hintT=0,off=false,started=false;
   fd.innerHTML=order.map((id,i)=>`<button class="fc" data-a="fc" data-i="${i}" aria-label="${ART[id].n}"><svg viewBox="-6 -6 112 112">${itemG(id)}</svg>${IC.check}</button>`).join('');
   const cards=[...fd.children];
   const el=id=>svg.querySelector(`.it[data-id="${id}"]`);
@@ -810,16 +817,22 @@ VIEWS.search=sid=>{
   act.fc=b=>{const i=+b.dataset.i;if(busy||got.has(order[i]))return;cur=i;sfx.pop();ask()};
   act.sound=()=>{if(got.size<order.length)say(q())};
   svg.addEventListener('pointerdown',e=>{
-    if(busy)return;const g=e.target.closest('.it');if(!g)return;const id=g.dataset.id,A=ART[id],i=order.indexOf(id);
+    if(busy)return;let g=e.target.closest('.it');const w=started&&el(order[cur]);
+    if(w&&g!==w){const r=w.getBoundingClientRect(),mx=Math.max(0,(56-r.width)/2),my=Math.max(0,(56-r.height)/2);if(e.clientX>r.left-mx&&e.clientX<r.right+mx&&e.clientY>r.top-my&&e.clientY<r.bottom+my&&(mx||my))g=w}   // дрібне можна влучити поруч
+    if(!g)return;const id=g.dataset.id,A=ART[id],i=order.indexOf(id);
     if(i>=0&&!got.has(id)){
       busy=true;clearTimeout(hintT);g.classList.remove('hint');replay(g);g.classList.add('yes');sfx.ding();burst(e.clientX,e.clientY,28);got.add(id);cards[i].classList.remove('cur');fly(g,id,cards[i]);
-      const after=()=>{g.classList.remove('yes');busy=false;if(got.size>=order.length){pr.textContent='Ура!';done()}else{cur=order.findIndex(x=>!got.has(x));ask()}};
+      const after=()=>{if(off)return;g.classList.remove('yes');busy=false;if(got.size>=order.length){pr.textContent='Ура!';done()}else{cur=order.findIndex(x=>!got.has(x));ask()}};
       say(`${pick(PRAISE)} ${A.say||''}`,()=>setTimeout(after,300));
     }else{replay(g);g.classList.add('wig');sfx.boop();say(A.say||`Це ${A.n}!`);setTimeout(()=>g.classList.remove('wig'),550)}
   });
   function done(){const ids=Object.keys(SCENES),left=S.items.filter(it=>!asked.has(it.id)).length,next=left>=N?sid:ids[(ids.indexOf(sid)+1)%ids.length];celebrate('Ура! Ти все знайшла!',()=>go('search',next),()=>go('scenes'))}
-  mark();const t0=setTimeout(ask,350);
-  cleanup=()=>{clearTimeout(hintT);clearTimeout(t0);ro.disconnect()};
+  // повернули екран: загадане, що опинилось за краєм, міняємо на видиме
+  const ro=new ResizeObserver(()=>{fitView();const v=seen(),free=shuffle(v.filter(id=>!order.includes(id)));let re=false;
+    order.forEach((id,i)=>{if(got.has(id)||v.includes(id)||!free.length)return;const n=free.pop();el(id)?.classList.remove('hint');asked.delete(id);asked.add(n);order[i]=n;cards[i].setAttribute('aria-label',ART[n].n);cards[i].firstElementChild.innerHTML=itemG(n);if(i===cur)re=true});
+    if(re&&started&&!busy)ask()});ro.observe(stage);
+  mark();const t0=setTimeout(()=>{started=true;ask()},350);
+  cleanup=()=>{off=true;clearTimeout(hintT);clearTimeout(t0);ro.disconnect()};
 };
 
 /* ---------- Розмальовки ---------- */
@@ -900,9 +913,10 @@ VIEWS.draw=()=>{
   const TOOLS=[['thin','Тонкий пензлик'],['thick','Товстий пензлик'],['rainbow','Веселка'],['stamp','Зірочки'],['eraser','Гумка']];
   app.innerHTML=bar(B('home',IC.home,'Додому'),'',B('undo',IC.undo,'Назад')+B('clear',IC.trash,'Очистити'))+`<div class="cwrap"><div class="paper dp" id="dp"><canvas id="cv"></canvas></div><div class="side" id="tools" style="color:${PAL[0]}">${TOOLS.map(([t,l],i)=>B('tool',IC[t],l,i?'':'on').replace('data-a="tool"',`data-a="tool" data-t="${t}"`)).join('')}</div><div class="pal">${PAL.map((c,i)=>`<button class="sw${i?'':' on'}" style="background:${c}" data-a="c" data-c="${c}" aria-label="Колір ${i+1}"></button>`).join('')}</div></div>`;
   const dp=$('#dp'),cv=$('#cv'),ctx=cv.getContext('2d'),tools=$('#tools');
-  let cur=PAL[0],tool='thin',hue=0,dpr=Math.min(devicePixelRatio||1,2);const hist=[],pts=new Map();
+  let cur=PAL[0],tool='thin',hue=0,on=false,dpr=Math.min(devicePixelRatio||1,2);const hist=[],pts=new Map();
   const white=()=>{ctx.save();ctx.setTransform(1,0,0,1,0,0);ctx.fillStyle='#fff';ctx.fillRect(0,0,cv.width,cv.height);ctx.restore()};
-  const fit=()=>{const w=dp.clientWidth,h=dp.clientHeight;if(!w||!h)return;const W=Math.round(w*dpr),H=Math.round(h*dpr);if(W===cv.width&&H===cv.height)return;let old=null;if(cv.width>1){old=document.createElement('canvas');old.width=cv.width;old.height=cv.height;old.getContext('2d').drawImage(cv,0,0)}cv.width=W;cv.height=H;white();if(old)ctx.drawImage(old,0,0);ctx.setTransform(dpr,0,0,dpr,0,0)};
+  // аркуш лише росте: після повороту намальоване за краєм лишається
+  const fit=()=>{const w=dp.clientWidth,h=dp.clientHeight;if(!w||!h)return;const W=Math.max(Math.round(w*dpr),on?cv.width:0),H=Math.max(Math.round(h*dpr),on?cv.height:0);if(on&&W===cv.width&&H===cv.height)return;let old=null;if(on){old=document.createElement('canvas');old.width=cv.width;old.height=cv.height;old.getContext('2d').drawImage(cv,0,0)}cv.width=W;cv.height=H;cv.style.cssText=`width:${W/dpr}px;height:${H/dpr}px;right:auto;bottom:auto`;on=true;white();if(old)ctx.drawImage(old,0,0);ctx.setTransform(dpr,0,0,dpr,0,0)};
   const ro=new ResizeObserver(fit);ro.observe(dp);fit();
   const save=()=>{const c=document.createElement('canvas');c.width=cv.width;c.height=cv.height;c.getContext('2d').drawImage(cv,0,0);hist.push(c);if(hist.length>8)hist.shift()};
   const pos=e=>{const r=cv.getBoundingClientRect();return{x:e.clientX-r.left,y:e.clientY-r.top}};
@@ -1026,8 +1040,8 @@ VIEWS.puzzle=i=>{
       if(locked.size===G.c*G.r){finished=true;doneT=setTimeout(()=>{build();celebrate('Ура! Пазл готовий!',()=>go('puzzle',(i+1)%PUZ.length),()=>go('puzzles'))},450)}}};
   ps.addEventListener('pointerup',drop);ps.addEventListener('pointercancel',drop);
   let rt=0;const ro=new ResizeObserver(()=>{clearTimeout(rt);rt=setTimeout(()=>{if(Math.abs(ps.clientWidth-lastW)>2||Math.abs(ps.clientHeight-lastH)>2)build()},120)});ro.observe(ps);
-  setTimeout(()=>say('Збери картинку!'),300);
-  cleanup=()=>{ro.disconnect();clearTimeout(rt);clearTimeout(doneT);if(!P.src)URL.revokeObjectURL(url)};
+  const sayT=setTimeout(()=>say('Збери картинку!'),300);
+  cleanup=()=>{clearTimeout(sayT);ro.disconnect();clearTimeout(rt);clearTimeout(doneT);if(!P.src)URL.revokeObjectURL(url)};
 };
 
 /* ===== ІГРИ v3 (30.12.2026): Лікар · Допоможи · Вчимося ===== */
@@ -1137,7 +1151,9 @@ function mk(id,right=''){
     n.del=()=>{n.tw=0;el.remove();n.gone=true};
     n.show=v=>{el.style.display=v?'':'none'};
     return n.draw()};
-  G.drag=(n,h)=>{n.h=h;n.kind='drag';n.el.classList.add('it','dg');return n};
+  G.drag=(n,h)=>{n.h=h;n.kind='drag';n.el.classList.add('it','dg');
+    if(!n.pad){n.pad=1;const b=n.in.getBBox(),m=98/(n.s||1),w=Math.max(b.width,m),v=Math.max(b.height,m);if(w>b.width||v>b.height){const r=document.createElementNS(NS,'rect');for(const [k,q] of Object.entries({x:b.x-(w-b.width)/2,y:b.y-(v-b.height)/2,width:w,height:v,fill:'transparent'}))r.setAttribute(k,q);n.el.prepend(r)}}   // прозоре поле: тонке легко взяти пальцем
+    return n};
   G.tap=(n,f)=>{n.h=f;n.kind='tap';n.el.classList.add('it','dg');return n};
   G.lock=n=>{n.kind=null;n.el.classList.remove('dg');n.el.style.cursor='default';return n};
   G.clear=()=>{root.innerHTML='';topEl.innerHTML='';G.tool=G.help=null;live.clear()};
