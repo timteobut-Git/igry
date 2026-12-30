@@ -1,0 +1,412 @@
+{
+ "stelia": 3000,
+ "vytracheno": 2994,
+ "zapyty": [
+  {
+   "n": 1,
+   "chas": "2026-12-30 13:54:39",
+   "symvoliv": 7,
+   "kredytiv": 3,
+   "stan": "ok"
+  },
+  {
+   "n": 2,
+   "chas": "2026-12-30 13:54:40",
+   "symvoliv": 6,
+   "kredytiv": 2,
+   "stan": "ok"
+  },
+  {
+   "n": 3,
+   "chas": "2026-12-30 13:54:41",
+   "symvoliv": 11,
+   "kredytiv": 4,
+   "stan": "ok"
+  },
+  {
+   "n": 4,
+   "chas": "2026-12-30 13:54:42",
+   "symvoliv": 19,
+   "kredytiv": 8,
+   "stan": "ok"
+  },
+  {
+   "n": 5,
+   "chas": "2026-12-30 13:54:44",
+   "symvoliv": 135,
+   "kredytiv": 54,
+   "stan": "ok"
+  },
+  {
+   "n": 6,
+   "chas": "2026-12-30 13:54:50",
+   "symvoliv": 118,
+   "kredytiv": 47,
+   "stan": "ok"
+  },
+  {
+   "n": 7,
+   "chas": "2026-12-30 14:14:34",
+   "symvoliv": 97,
+   "kredytiv": 39,
+   "stan": "ok"
+  },
+  {
+   "n": 8,
+   "chas": "2026-12-30 14:14:41",
+   "symvoliv": 122,
+   "kredytiv": 49,
+   "stan": "ok"
+  },
+  {
+   "n": 9,
+   "chas": "2026-12-30 14:14:48",
+   "symvoliv": 114,
+   "kredytiv": 46,
+   "stan": "ok"
+  },
+  {
+   "n": 10,
+   "chas": "2026-12-30 14:14:55",
+   "symvoliv": 149,
+   "kredytiv": 60,
+   "stan": "ok"
+  },
+  {
+   "n": 11,
+   "chas": "2026-12-30 14:15:03",
+   "symvoliv": 165,
+   "kredytiv": 66,
+   "stan": "ok"
+  },
+  {
+   "n": 12,
+   "chas": "2026-12-30 14:15:10",
+   "symvoliv": 120,
+   "kredytiv": 48,
+   "stan": "ok"
+  },
+  {
+   "n": 13,
+   "chas": "2026-12-30 14:15:17",
+   "symvoliv": 163,
+   "kredytiv": 65,
+   "stan": "ok"
+  },
+  {
+   "n": 14,
+   "chas": "2026-12-30 14:15:24",
+   "symvoliv": 195,
+   "kredytiv": 78,
+   "stan": "ok"
+  },
+  {
+   "n": 15,
+   "chas": "2026-12-30 14:15:34",
+   "symvoliv": 165,
+   "kredytiv": 66,
+   "stan": "ok"
+  },
+  {
+   "n": 16,
+   "chas": "2026-12-30 14:15:41",
+   "symvoliv": 147,
+   "kredytiv": 59,
+   "stan": "ok"
+  },
+  {
+   "n": 17,
+   "chas": "2026-12-30 14:15:47",
+   "symvoliv": 156,
+   "kredytiv": 62,
+   "stan": "ok"
+  },
+  {
+   "n": 18,
+   "chas": "2026-12-30 14:15:56",
+   "symvoliv": 144,
+   "kredytiv": 58,
+   "stan": "ok"
+  },
+  {
+   "n": 19,
+   "chas": "2026-12-30 14:16:03",
+   "symvoliv": 149,
+   "kredytiv": 60,
+   "stan": "ok"
+  },
+  {
+   "n": 20,
+   "chas": "2026-12-30 14:16:09",
+   "symvoliv": 137,
+   "kredytiv": 55,
+   "stan": "ok"
+  },
+  {
+   "n": 21,
+   "chas": "2026-12-30 14:16:15",
+   "symvoliv": 164,
+   "kredytiv": 66,
+   "stan": "ok"
+  },
+  {
+   "n": 22,
+   "chas": "2026-12-30 14:16:25",
+   "symvoliv": 134,
+   "kredytiv": 54,
+   "stan": "ok"
+  },
+  {
+   "n": 23,
+   "chas": "2026-12-30 14:16:32",
+   "symvoliv": 135,
+   "kredytiv": 54,
+   "stan": "ok"
+  },
+  {
+   "n": 24,
+   "chas": "2026-12-30 14:16:38",
+   "symvoliv": 140,
+   "kredytiv": 56,
+   "stan": "ok"
+  },
+  {
+   "n": 25,
+   "chas": "2026-12-30 14:16:43",
+   "symvoliv": 117,
+   "kredytiv": 47,
+   "stan": "ok"
+  },
+  {
+   "n": 26,
+   "chas": "2026-12-30 14:16:49",
+   "symvoliv": 136,
+   "kredytiv": 54,
+   "stan": "ok"
+  },
+  {
+   "n": 27,
+   "chas": "2026-12-30 14:16:55",
+   "symvoliv": 138,
+   "kredytiv": 55,
+   "stan": "ok"
+  },
+  {
+   "n": 28,
+   "chas": "2026-12-30 14:17:00",
+   "symvoliv": 141,
+   "kredytiv": 56,
+   "stan": "ok"
+  },
+  {
+   "n": 29,
+   "chas": "2026-12-30 14:17:05",
+   "symvoliv": 130,
+   "kredytiv": 52,
+   "stan": "ok"
+  },
+  {
+   "n": 30,
+   "chas": "2026-12-30 14:17:11",
+   "symvoliv": 119,
+   "kredytiv": 48,
+   "stan": "ok"
+  },
+  {
+   "n": 31,
+   "chas": "2026-12-30 14:17:19",
+   "symvoliv": 153,
+   "kredytiv": 61,
+   "stan": "ok"
+  },
+  {
+   "n": 32,
+   "chas": "2026-12-30 14:17:25",
+   "symvoliv": 163,
+   "kredytiv": 65,
+   "stan": "ok"
+  },
+  {
+   "n": 33,
+   "chas": "2026-12-30 14:17:34",
+   "symvoliv": 145,
+   "kredytiv": 58,
+   "stan": "ok"
+  },
+  {
+   "n": 34,
+   "chas": "2026-12-30 14:17:41",
+   "symvoliv": 169,
+   "kredytiv": 68,
+   "stan": "ok"
+  },
+  {
+   "n": 35,
+   "chas": "2026-12-30 14:17:48",
+   "symvoliv": 175,
+   "kredytiv": 70,
+   "stan": "ok"
+  },
+  {
+   "n": 36,
+   "chas": "2026-12-30 14:17:57",
+   "symvoliv": 200,
+   "kredytiv": 80,
+   "stan": "ok"
+  },
+  {
+   "n": 37,
+   "chas": "2026-12-30 14:18:07",
+   "symvoliv": 195,
+   "kredytiv": 78,
+   "stan": "ok"
+  },
+  {
+   "n": 38,
+   "chas": "2026-12-30 14:18:17",
+   "symvoliv": 198,
+   "kredytiv": 79,
+   "stan": "ok"
+  },
+  {
+   "n": 39,
+   "chas": "2026-12-30 14:18:27",
+   "symvoliv": 172,
+   "kredytiv": 69,
+   "stan": "ok"
+  },
+  {
+   "n": 40,
+   "chas": "2026-12-30 14:18:35",
+   "symvoliv": 202,
+   "kredytiv": 81,
+   "stan": "ok"
+  },
+  {
+   "n": 41,
+   "chas": "2026-12-30 14:18:42",
+   "symvoliv": 185,
+   "kredytiv": 74,
+   "stan": "ok"
+  },
+  {
+   "n": 42,
+   "chas": "2026-12-30 14:18:48",
+   "symvoliv": 108,
+   "kredytiv": 43,
+   "stan": "ok"
+  },
+  {
+   "n": 43,
+   "chas": "2026-12-30 14:18:55",
+   "symvoliv": 95,
+   "kredytiv": 38,
+   "stan": "ok"
+  },
+  {
+   "n": 44,
+   "chas": "2026-12-30 14:19:01",
+   "symvoliv": 103,
+   "kredytiv": 41,
+   "stan": "ok"
+  },
+  {
+   "n": 45,
+   "chas": "2026-12-30 14:19:08",
+   "symvoliv": 116,
+   "kredytiv": 46,
+   "stan": "ok"
+  },
+  {
+   "n": 46,
+   "chas": "2026-12-30 14:19:14",
+   "symvoliv": 172,
+   "kredytiv": 69,
+   "stan": "ok"
+  },
+  {
+   "n": 47,
+   "chas": "2026-12-30 14:19:22",
+   "symvoliv": 180,
+   "kredytiv": 72,
+   "stan": "ok"
+  },
+  {
+   "n": 48,
+   "chas": "2026-12-30 14:19:29",
+   "symvoliv": 120,
+   "kredytiv": 48,
+   "stan": "ok"
+  },
+  {
+   "n": 49,
+   "chas": "2026-12-30 14:19:36",
+   "symvoliv": 115,
+   "kredytiv": 46,
+   "stan": "ok"
+  },
+  {
+   "n": 50,
+   "chas": "2026-12-30 14:19:43",
+   "symvoliv": 109,
+   "kredytiv": 44,
+   "stan": "ok"
+  },
+  {
+   "n": 51,
+   "chas": "2026-12-30 14:19:50",
+   "symvoliv": 108,
+   "kredytiv": 43,
+   "stan": "ok"
+  },
+  {
+   "n": 52,
+   "chas": "2026-12-30 14:19:58",
+   "symvoliv": 111,
+   "kredytiv": 44,
+   "stan": "ok"
+  },
+  {
+   "n": 53,
+   "chas": "2026-12-30 14:20:04",
+   "symvoliv": 115,
+   "kredytiv": 46,
+   "stan": "ok"
+  },
+  {
+   "n": 54,
+   "chas": "2026-12-30 14:20:10",
+   "symvoliv": 114,
+   "kredytiv": 46,
+   "stan": "ok"
+  },
+  {
+   "n": 55,
+   "chas": "2026-12-30 14:20:17",
+   "symvoliv": 24,
+   "kredytiv": 10,
+   "stan": "ok"
+  },
+  {
+   "n": 56,
+   "chas": "2026-12-30 14:33:31",
+   "symvoliv": 154,
+   "kredytiv": 62,
+   "stan": "ok"
+  },
+  {
+   "n": 57,
+   "chas": "2026-12-30 14:33:41",
+   "symvoliv": 92,
+   "kredytiv": 37,
+   "stan": "ok"
+  },
+  {
+   "n": 58,
+   "chas": "2026-12-30 14:37:45",
+   "symvoliv": 13,
+   "kredytiv": 5,
+   "stan": "ok"
+  }
+ ]
+}

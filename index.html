@@ -798,21 +798,567 @@ const SIZES=[{n:4,c:2,r:2},{n:6,c:3,r:2},{n:9,c:3,r:3}];
 /* ---------- звук і голос (безплатно, усе в пристрої) ---------- */
 const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
 let ac=null;
-function A(){if(!ac){try{ac=new (window.AudioContext||window.webkitAudioContext)()}catch(e){ac=null}}if(ac&&ac.state==='suspended')ac.resume();return ac}
+function A(){if(!ac){try{ac=new (window.AudioContext||window.webkitAudioContext)()}catch(e){ac=null}}if(ac&&ac.state!=='running')try{ac.resume()?.catch?.(()=>{})}catch(e){}return ac}
 function tone(f,d=.15,type='sine',v=.2,t0=0,f2=0){const a=A();if(!a)return;const t=a.currentTime+t0,o=a.createOscillator(),g=a.createGain();o.type=type;o.frequency.setValueAtTime(f,t);if(f2)o.frequency.exponentialRampToValueAtTime(f2,t+d);g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(v,t+.01);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g).connect(a.destination);o.start(t);o.stop(t+d+.03)}
 const sfx={pop:()=>tone(480,.12,'sine',.22,0,900),ding:()=>[523,659,784,1047].forEach((f,i)=>tone(f,.28,'triangle',.18,i*.09)),boop:()=>tone(300,.2,'triangle',.14,0,210),snap:()=>{tone(720,.07,'square',.05);tone(1040,.14,'sine',.16,.05)},fan:()=>[523,659,784,1047,1319].forEach((f,i)=>tone(f,.4,'triangle',.15,i*.12)),boing:()=>tone(260,.25,'sine',.2,0,620)};
-addEventListener('pointerdown',()=>A(),{capture:true});
+try{navigator.audioSession.type='playback'}catch(e){}   // iPad: голос чути й у беззвучному режимі
+/* Safari вмикає звук лише з «відпускання» пальця: пробуємо на кожному дотику, доки звук не піде (і знову після дзвінка чи блокування) */
+const unlock=()=>{if(ac&&ac.state==='running')return;const a=A();if(!a)return;try{const s=a.createBufferSource();s.buffer=a.createBuffer(1,1,22050);s.connect(a.destination);s.start()}catch(e){}};
+['pointerdown','pointerup','touchend','click','keydown'].forEach(e=>addEventListener(e,unlock,{capture:true,passive:true}));
 let voice=null,voicesKnown=false;
 function pickVoice(){try{const vs=speechSynthesis.getVoices();voicesKnown=vs.length>0;voice=vs.find(v=>/^uk/i.test(v.lang))||null}catch(e){}}
-if('speechSynthesis' in window){pickVoice();speechSynthesis.addEventListener?.('voiceschanged',pickVoice)}
-/* VO: речення → файл у voice/ (генерує voice/make.py). Порожній — говорить системний голос; є записи — лише вони. */
-const VO=/*VO*/{}/*VO*/;
+/* VO: речення → файл (із voice/vo.json, як є). Порожня мапа — говорить системний голос; є мапа — лише записи, системного нема ніде. */
+const VO=/*VO*/{"Ух-ух!":"voice/0001.mp3",
+"Я гойдаюся!":"voice/0002.mp3",
+"Мяу!":"voice/0003.mp3",
+"Гав-гав!":"voice/0004.mp3",
+"Кря-кря!":"voice/0005.mp3",
+"Ква-ква!":"voice/0006.mp3",
+"Цвірінь!":"voice/0007.mp3",
+"Буль-буль!":"voice/0008.mp3",
+"Я дракончик!":"voice/0009.mp3",
+"Пих-пих, пускаю димок!":"voice/0010.mp3",
+"Я єдиноріг!":"voice/0011.mp3",
+"У мене чарівний ріжок!":"voice/0012.mp3",
+"Я лицар!":"voice/0013.mp3",
+"Охороняю замок!":"voice/0014.mp3",
+"Ура!":"voice/0015.mp3",
+"Ти все знайшла!":"voice/0016.mp3",
+"Яка гарна картинка!":"voice/0017.mp3",
+"Ой, яка краса!":"voice/0018.mp3",
+"Привіт!":"voice/0019.mp3",
+"Хі-хі!":"voice/0020.mp3",
+"Пограймося?":"voice/0021.mp3",
+"Як гарно!":"voice/0022.mp3",
+"Збери картинку!":"voice/0023.mp3",
+"Пазл готовий!":"voice/0024.mp3",
+"Усі разом!":"voice/0025.mp3",
+"Усі знайшли друзів!":"voice/0026.mp3",
+"Так!":"voice/0027.mp3",
+"Молодець!":"voice/0028.mp3",
+"Правильно!":"voice/0029.mp3",
+"Супер!":"voice/0030.mp3",
+"Розклади звірят по парах!":"voice/0031.mp3",
+"Усі машинки поїхали!":"voice/0032.mp3",
+"Постав машинку на дорогу такого ж кольору!":"voice/0033.mp3",
+"Знайди цифру один!":"voice/0034.mp3",
+"З днем народження!":"voice/0035.mp3",
+"Яке смачне свято!":"voice/0036.mp3",
+"Ням-ням!":"voice/0037.mp3",
+"Дякую!":"voice/0038.mp3",
+"Смачно!":"voice/0039.mp3",
+"Ммм, смакота!":"voice/0040.mp3",
+"Дякую, Еммо!":"voice/0041.mp3",
+"Хто що хоче тепер?":"voice/0042.mp3",
+"А тепер задуй свічки!":"voice/0043.mp3",
+"Пригости друзів!":"voice/0044.mp3",
+"Хто що хоче?":"voice/0045.mp3",
+"Який гарний акваріум!":"voice/0046.mp3",
+"Геть, мікробе!":"voice/0047.mp3",
+"Ой-ой, тікаю!":"voice/0048.mp3",
+"Бувай, мікробе!":"voice/0049.mp3",
+"Зубки чистенькі та здорові!":"voice/0050.mp3",
+"Молодець, Еммо!":"voice/0051.mp3",
+"Ти чудова лікарка!":"voice/0052.mp3",
+"Я зайчик-лікар.":"voice/0053.mp3",
+"Допоможи мені!":"voice/0054.mp3",
+"Апчхи!":"voice/0055.mp3",
+"Я застудився.":"voice/0056.mp3",
+"Полікуй мене!":"voice/0057.mp3",
+"Ой!":"voice/0058.mp3",
+"Тридцять вісім!":"voice/0059.mp3",
+"Треба лікувати.":"voice/0060.mp3",
+"Ах, як приємно!":"voice/0061.mp3",
+"Смачний чай!":"voice/0062.mp3",
+"Дякую, лікарко Еммо!":"voice/0063.mp3",
+"Усі здорові!":"voice/0064.mp3",
+"Граємо в лікаря!":"voice/0065.mp3",
+"Допоможи друзям!":"voice/0066.mp3",
+"Вчимося!":"voice/0067.mp3",
+"Відкрий кранчик — злий брудну воду!":"voice/0068.mp3",
+"Збери сміття у відро!":"voice/0069.mp3",
+"Помий акваріум губкою!":"voice/0070.mp3",
+"Постав скельце на місце!":"voice/0071.mp3",
+"Відкрий кранчик — налий чисту воду!":"voice/0072.mp3",
+"Запусти рибок у воду!":"voice/0073.mp3",
+"Прожени мікробів!":"voice/0074.mp3",
+"Тицяй на них!":"voice/0075.mp3",
+"Змий піну водичкою!":"voice/0076.mp3",
+"Полагодь зубчик!":"voice/0077.mp3",
+"Поміряй температуру!":"voice/0078.mp3",
+"Поклади холодний компрес на лобик!":"voice/0079.mp3",
+"Дай теплого чаю з малинкою!":"voice/0080.mp3",
+"Витри бруд ваткою!":"voice/0081.mp3",
+"Побризкай на подряпину!":"voice/0082.mp3",
+"Заклей пластирем!":"voice/0083.mp3",
+"Обери колір.":"voice/0084.mp3",
+"Чудово!":"voice/0085.mp3",
+"Знайшла!":"voice/0086.mp3",
+"Молодчинка!":"voice/0087.mp3",
+"Браво, Еммо!":"voice/0088.mp3",
+"Знайди на картинці!":"voice/0089.mp3",
+"Розмальовки!":"voice/0090.mp3",
+"Малюємо!":"voice/0091.mp3",
+"Одягни свого героя!":"voice/0092.mp3",
+"Пазли!":"voice/0093.mp3",
+"Знайди повітряного змія!":"voice/0094.mp3",
+"Я літаю на вітрі!":"voice/0095.mp3",
+"Знайди повітряну кулю!":"voice/0096.mp3",
+"Я лечу високо-високо!":"voice/0097.mp3",
+"Знайди пташку!":"voice/0098.mp3",
+"Знайди жирафу!":"voice/0099.mp3",
+"Я жирафа!":"voice/0100.mp3",
+"Я найвища!":"voice/0101.mp3",
+"Знайди пекаря!":"voice/0102.mp3",
+"Я ведмедик-пекар, печу булочки!":"voice/0103.mp3",
+"Знайди пожежну машину!":"voice/0104.mp3",
+"Ві-ву, ві-ву!":"voice/0105.mp3",
+"Знайди пожежника!":"voice/0106.mp3",
+"Я песик-пожежник!":"voice/0107.mp3",
+"Гашу вогонь!":"voice/0108.mp3",
+"Знайди листоношу!":"voice/0109.mp3",
+"Я лисичка-листоноша!":"voice/0110.mp3",
+"Ношу листи!":"voice/0111.mp3",
+"Знайди лікаря!":"voice/0112.mp3",
+"Я зайчик-лікар!":"voice/0113.mp3",
+"Лікую звірят!":"voice/0114.mp3",
+"Знайди вчительку!":"voice/0115.mp3",
+"Я сова-вчителька!":"voice/0116.mp3",
+"Вчу малят!":"voice/0117.mp3",
+"Знайди продавця!":"voice/0118.mp3",
+"Я поросятко!":"voice/0119.mp3",
+"Продаю яблучка й морквинку!":"voice/0120.mp3",
+"Знайди равлика!":"voice/0121.mp3",
+"Це равлик!":"voice/0122.mp3",
+"Знайди морквинку!":"voice/0123.mp3",
+"Це морквинка!":"voice/0124.mp3",
+"Знайди поліцейського!":"voice/0125.mp3",
+"Я котик-поліцейський!":"voice/0126.mp3",
+"Стежу за дорогою!":"voice/0127.mp3",
+"Знайди автобус!":"voice/0128.mp3",
+"Бі-біп!":"voice/0129.mp3",
+"Сідайте, поїхали!":"voice/0130.mp3",
+"Знайди кошеня!":"voice/0131.mp3",
+"Няв!":"voice/0132.mp3",
+"Я залізло на дерево!":"voice/0133.mp3",
+"Знайди шкарпетку!":"voice/0134.mp3",
+"Ой, хтось загубив шкарпетку!":"voice/0135.mp3",
+"Знайди парасольку!":"voice/0136.mp3",
+"Це парасолька!":"voice/0137.mp3",
+"Знайди мавпочку!":"voice/0138.mp3",
+"Знайди їжачка!":"voice/0139.mp3",
+"Я їжачок!":"voice/0140.mp3",
+"Будую замок з піску!":"voice/0141.mp3",
+"Знайди м'ячик!":"voice/0142.mp3",
+"Це м'ячик!":"voice/0143.mp3",
+"Знайди рибку!":"voice/0144.mp3",
+"Знайди качечку!":"voice/0145.mp3",
+"Знайди жабку!":"voice/0146.mp3",
+"Знайди яблучко!":"voice/0147.mp3",
+"Це яблучко!":"voice/0148.mp3",
+"Знайди художника!":"voice/0149.mp3",
+"Я слоник-художник!":"voice/0150.mp3",
+"Малюю сонечко!":"voice/0151.mp3",
+"Знайди музиканта!":"voice/0152.mp3",
+"Тра-ля-ля!":"voice/0153.mp3",
+"Я мишка, граю на гітарі!":"voice/0154.mp3",
+"Знайди ключик!":"voice/0155.mp3",
+"Це ключик!":"voice/0156.mp3",
+"Знайди сонечко!":"voice/0157.mp3",
+"Це сонечко!":"voice/0158.mp3",
+"Знайди левика!":"voice/0159.mp3",
+"Я левик!":"voice/0160.mp3",
+"Хочеш морозива?":"voice/0161.mp3",
+"Знайди дракончика!":"voice/0162.mp3",
+"Знайди єдинорога!":"voice/0163.mp3",
+"Знайди лицаря!":"voice/0164.mp3",
+"Знайди короля!":"voice/0165.mp3",
+"Я король!":"voice/0166.mp3",
+"Ласкаво прошу до мого замку!":"voice/0167.mp3",
+"Знайди фею!":"voice/0168.mp3",
+"Я фея!":"voice/0169.mp3",
+"Чарую квіточки!":"voice/0170.mp3",
+"Знайди котика!":"voice/0171.mp3",
+"Я котик!":"voice/0172.mp3",
+"Знайди песика!":"voice/0173.mp3",
+"Пограймося!":"voice/0174.mp3",
+"Знайди зайчика!":"voice/0175.mp3",
+"Я зайчик!":"voice/0176.mp3",
+"Хрум-хрум морквинку!":"voice/0177.mp3",
+"Я плаваю!":"voice/0178.mp3",
+"Знайди сову!":"voice/0179.mp3",
+"Угу-угу!":"voice/0180.mp3",
+"Я живу в дуплі!":"voice/0181.mp3",
+"Несу яблучко!":"voice/0182.mp3",
+"Знайди лисичку!":"voice/0183.mp3",
+"Я лисичка-сестричка!":"voice/0184.mp3",
+"Знайди ведмедика!":"voice/0185.mp3",
+"Я ведмедик!":"voice/0186.mp3",
+"Люблю медок!":"voice/0187.mp3",
+"Знайди білочку!":"voice/0188.mp3",
+"Я білочка!":"voice/0189.mp3",
+"У мене горішок!":"voice/0190.mp3",
+"Знайди метелика!":"voice/0191.mp3",
+"Я метелик!":"voice/0192.mp3",
+"Лечу до квіточок!":"voice/0193.mp3",
+"Цвірінь-цвірінь!":"voice/0194.mp3",
+"Я равлик!":"voice/0195.mp3",
+"Повзу потихеньку!":"voice/0196.mp3",
+"Знайди скриню зі скарбами!":"voice/0197.mp3",
+"Ого!":"voice/0198.mp3",
+"Тут скарби!":"voice/0199.mp3",
+"Знайди корону!":"voice/0200.mp3",
+"Хтось загубив корону!":"voice/0201.mp3",
+"Знайди кошик з яблуками!":"voice/0202.mp3",
+"Смачні яблучка!":"voice/0203.mp3",
+"Стриб-скок!":"voice/0204.mp3",
+"Я м'ячик!":"voice/0205.mp3",
+"Це метелик!":"voice/0206.mp3",
+"Це зайчик!":"voice/0207.mp3",
+"Знайди грибочок!":"voice/0208.mp3",
+"Це грибочок!":"voice/0209.mp3",
+"Знайди медузу!":"voice/0210.mp3",
+"Це медуза!":"voice/0211.mp3",
+"Знайди черепашку!":"voice/0212.mp3",
+"Це черепашка!":"voice/0213.mp3",
+"Знайди восьминіжку!":"voice/0214.mp3",
+"Це восьминіжка!":"voice/0215.mp3",
+"Знайди краба!":"voice/0216.mp3",
+"Це краб!":"voice/0217.mp3",
+"Знайди зірочку!":"voice/0218.mp3",
+"Це зірочка!":"voice/0219.mp3",
+"Знайди мушлю!":"voice/0220.mp3",
+"Це мушля!":"voice/0221.mp3",
+"Це ведмедик!":"voice/0222.mp3",
+"Знайди машинку!":"voice/0223.mp3",
+"Це машинка!":"voice/0224.mp3",
+"Знайди кубик!":"voice/0225.mp3",
+"Це кубик!":"voice/0226.mp3",
+"Знайди книжку!":"voice/0227.mp3",
+"Це книжка!":"voice/0228.mp3",
+"Знайди пірамідку!":"voice/0229.mp3",
+"Це пірамідка!":"voice/0230.mp3",
+"Ой, це котик!":"voice/0231.mp3",
+"Шукай, де ще котик.":"voice/0232.mp3",
+"Ой, це песик!":"voice/0233.mp3",
+"Шукай, де ще песик.":"voice/0234.mp3",
+"Ой, це качечка!":"voice/0235.mp3",
+"Шукай, де ще качечка.":"voice/0236.mp3",
+"Ой, це жабка!":"voice/0237.mp3",
+"Шукай, де ще жабка.":"voice/0238.mp3",
+"Ой, це зайчик!":"voice/0239.mp3",
+"Шукай, де ще зайчик.":"voice/0240.mp3",
+"Ой, це ведмедик!":"voice/0241.mp3",
+"Шукай, де ще ведмедик.":"voice/0242.mp3",
+"Ой, це рибка!":"voice/0243.mp3",
+"Шукай, де ще рибка.":"voice/0244.mp3",
+"Ой, це черепашка!":"voice/0245.mp3",
+"Шукай, де ще черепашка.":"voice/0246.mp3",
+"Ой, це метелик!":"voice/0247.mp3",
+"Шукай, де ще метелик.":"voice/0248.mp3",
+"Ой, це сонечко!":"voice/0249.mp3",
+"Шукай, де ще сонечко.":"voice/0250.mp3",
+"Бе-е-е!":"voice/0251.mp3",
+"Ой, це овечка!":"voice/0252.mp3",
+"Шукай, де ще овечка.":"voice/0253.mp3",
+"Іго-го!":"voice/0254.mp3",
+"Ой, це коник!":"voice/0255.mp3",
+"Шукай, де ще коник.":"voice/0256.mp3",
+"Му-у-у!":"voice/0257.mp3",
+"Ой, це корівка!":"voice/0258.mp3",
+"Шукай, де ще корівка.":"voice/0259.mp3",
+"Де червона дорога?":"voice/0260.mp3",
+"Червона машинка!":"voice/0261.mp3",
+"Червона маршрутка!":"voice/0262.mp3",
+"Червона вантажівка!":"voice/0263.mp3",
+"Червона гоночна машинка!":"voice/0264.mp3",
+"Де жовта дорога?":"voice/0265.mp3",
+"Жовта машинка!":"voice/0266.mp3",
+"Жовта маршрутка!":"voice/0267.mp3",
+"Жовта вантажівка!":"voice/0268.mp3",
+"Жовта гоночна машинка!":"voice/0269.mp3",
+"Де блакитна дорога?":"voice/0270.mp3",
+"Блакитна машинка!":"voice/0271.mp3",
+"Блакитна маршрутка!":"voice/0272.mp3",
+"Блакитна вантажівка!":"voice/0273.mp3",
+"Блакитна гоночна машинка!":"voice/0274.mp3",
+"Де зелена дорога?":"voice/0275.mp3",
+"Зелена машинка!":"voice/0276.mp3",
+"Зелена маршрутка!":"voice/0277.mp3",
+"Зелена вантажівка!":"voice/0278.mp3",
+"Зелена гоночна машинка!":"voice/0279.mp3",
+"Де фіолетова дорога?":"voice/0280.mp3",
+"Фіолетова машинка!":"voice/0281.mp3",
+"Фіолетова маршрутка!":"voice/0282.mp3",
+"Фіолетова вантажівка!":"voice/0283.mp3",
+"Фіолетова гоночна машинка!":"voice/0284.mp3",
+"Де помаранчева дорога?":"voice/0285.mp3",
+"Помаранчева машинка!":"voice/0286.mp3",
+"Помаранчева маршрутка!":"voice/0287.mp3",
+"Помаранчева вантажівка!":"voice/0288.mp3",
+"Помаранчева гоночна машинка!":"voice/0289.mp3",
+"Зайчик хоче тортик!":"voice/0290.mp3",
+"Зайчик хоче кекс!":"voice/0291.mp3",
+"Зайчик хоче морозиво!":"voice/0292.mp3",
+"Зайчик хоче пончик!":"voice/0293.mp3",
+"Зайчик хоче пудинг!":"voice/0294.mp3",
+"Зайчик хоче печиво!":"voice/0295.mp3",
+"Зайчик хоче полуничку!":"voice/0296.mp3",
+"Зайчик хоче млинці!":"voice/0297.mp3",
+"Ведмедик хоче тортик!":"voice/0298.mp3",
+"Ведмедик хоче кекс!":"voice/0299.mp3",
+"Ведмедик хоче морозиво!":"voice/0300.mp3",
+"Ведмедик хоче пончик!":"voice/0301.mp3",
+"Ведмедик хоче пудинг!":"voice/0302.mp3",
+"Ведмедик хоче печиво!":"voice/0303.mp3",
+"Ведмедик хоче полуничку!":"voice/0304.mp3",
+"Ведмедик хоче млинці!":"voice/0305.mp3",
+"Котик хоче тортик!":"voice/0306.mp3",
+"Котик хоче кекс!":"voice/0307.mp3",
+"Котик хоче морозиво!":"voice/0308.mp3",
+"Котик хоче пончик!":"voice/0309.mp3",
+"Котик хоче пудинг!":"voice/0310.mp3",
+"Котик хоче печиво!":"voice/0311.mp3",
+"Котик хоче полуничку!":"voice/0312.mp3",
+"Котик хоче млинці!":"voice/0313.mp3",
+"Лисичка хоче тортик!":"voice/0314.mp3",
+"Лисичка хоче кекс!":"voice/0315.mp3",
+"Лисичка хоче морозиво!":"voice/0316.mp3",
+"Лисичка хоче пончик!":"voice/0317.mp3",
+"Лисичка хоче пудинг!":"voice/0318.mp3",
+"Лисичка хоче печиво!":"voice/0319.mp3",
+"Лисичка хоче полуничку!":"voice/0320.mp3",
+"Лисичка хоче млинці!":"voice/0321.mp3",
+"Єдиноріжка хоче тортик!":"voice/0322.mp3",
+"Єдиноріжка хоче кекс!":"voice/0323.mp3",
+"Єдиноріжка хоче морозиво!":"voice/0324.mp3",
+"Єдиноріжка хоче пончик!":"voice/0325.mp3",
+"Єдиноріжка хоче пудинг!":"voice/0326.mp3",
+"Єдиноріжка хоче печиво!":"voice/0327.mp3",
+"Єдиноріжка хоче полуничку!":"voice/0328.mp3",
+"Єдиноріжка хоче млинці!":"voice/0329.mp3",
+"Тортик!":"voice/0330.mp3",
+"Кекс!":"voice/0331.mp3",
+"Морозиво!":"voice/0332.mp3",
+"Пончик!":"voice/0333.mp3",
+"Пудинг!":"voice/0334.mp3",
+"Печиво!":"voice/0335.mp3",
+"Полуничка!":"voice/0336.mp3",
+"Млинці!":"voice/0337.mp3",
+"Це рибка!":"voice/0338.mp3",
+"Рибка плаває!":"voice/0339.mp3",
+"Черепашка плаває!":"voice/0340.mp3",
+"Восьминіжка плаває!":"voice/0341.mp3",
+"Медуза плаває!":"voice/0342.mp3",
+"Краб плаває!":"voice/0343.mp3",
+"Це шкарпетка!":"voice/0344.mp3",
+"Це бляшанка!":"voice/0345.mp3",
+"Це чобіт!":"voice/0346.mp3",
+"Це один.":"voice/0347.mp3",
+"А де один?":"voice/0348.mp3",
+"Один!":"voice/0349.mp3",
+"Знайди цифру два!":"voice/0350.mp3",
+"Це два.":"voice/0351.mp3",
+"А де два?":"voice/0352.mp3",
+"Два!":"voice/0353.mp3",
+"Знайди цифру три!":"voice/0354.mp3",
+"Це три.":"voice/0355.mp3",
+"А де три?":"voice/0356.mp3",
+"Три!":"voice/0357.mp3",
+"Знайди цифру чотири!":"voice/0358.mp3",
+"Це чотири.":"voice/0359.mp3",
+"А де чотири?":"voice/0360.mp3",
+"Чотири!":"voice/0361.mp3",
+"Знайди цифру п’ять!":"voice/0362.mp3",
+"Це п’ять.":"voice/0363.mp3",
+"А де п’ять?":"voice/0364.mp3",
+"П’ять!":"voice/0365.mp3",
+"Знайди цифру шість!":"voice/0366.mp3",
+"Це шість.":"voice/0367.mp3",
+"А де шість?":"voice/0368.mp3",
+"Шість!":"voice/0369.mp3",
+"Знайди цифру сім!":"voice/0370.mp3",
+"Це сім.":"voice/0371.mp3",
+"А де сім?":"voice/0372.mp3",
+"Сім!":"voice/0373.mp3",
+"Знайди цифру вісім!":"voice/0374.mp3",
+"Це вісім.":"voice/0375.mp3",
+"А де вісім?":"voice/0376.mp3",
+"Вісім!":"voice/0377.mp3",
+"Знайди цифру дев’ять!":"voice/0378.mp3",
+"Це дев’ять.":"voice/0379.mp3",
+"А де дев’ять?":"voice/0380.mp3",
+"Дев’ять!":"voice/0381.mp3",
+"Знайди цифру десять!":"voice/0382.mp3",
+"Це десять.":"voice/0383.mp3",
+"А де десять?":"voice/0384.mp3",
+"Десять!":"voice/0385.mp3",
+"Ти порахувала до трьох!":"voice/0386.mp3",
+"Ти порахувала до п’яти!":"voice/0387.mp3",
+"Ти порахувала до десяти!":"voice/0388.mp3",
+"Почисти зубки ведмедику!":"voice/0389.mp3",
+"Почисти зубки котику!":"voice/0390.mp3",
+"Почисти зубки лисичці!":"voice/0391.mp3",
+"Почисти зубки зайчику!":"voice/0392.mp3",
+"Почисти зубки єдиноріжці!":"voice/0393.mp3",
+"Ведмедик захворів!":"voice/0394.mp3",
+"Котик захворів!":"voice/0395.mp3",
+"Лисичка захворіла!":"voice/0396.mp3",
+"Єдиноріжка захворіла!":"voice/0397.mp3",
+"Дівчинка подряпала ручку!":"voice/0398.mp3",
+"Хлопчик подряпав ручку!":"voice/0399.mp3",
+"Полікуй!":"voice/0400.mp3",
+"Я застудилася.":"voice/0401.mp3",
+"М’який знак.":"voice/0402.mp3",
+"Літера И.":"voice/0403.mp3",
+"Кит!":"voice/0404.mp3",
+"Вогонь!":"voice/0405.mp3",
+"Літера А.":"voice/0406.mp3",
+"Це літера А.":"voice/0407.mp3",
+"Автобус!":"voice/0408.mp3",
+"А — автобус!":"voice/0409.mp3",
+"Літера Б.":"voice/0410.mp3",
+"Це літера Б.":"voice/0411.mp3",
+"Білочка!":"voice/0412.mp3",
+"Б — білочка!":"voice/0413.mp3",
+"Літера В.":"voice/0414.mp3",
+"Це літера В.":"voice/0415.mp3",
+"Ведмедик!":"voice/0416.mp3",
+"В — ведмедик!":"voice/0417.mp3",
+"Літера Г.":"voice/0418.mp3",
+"Це літера Г.":"voice/0419.mp3",
+"Грибочок!":"voice/0420.mp3",
+"Г — грибочок!":"voice/0421.mp3",
+"Літера Ґ.":"voice/0422.mp3",
+"Це літера Ґ.":"voice/0423.mp3",
+"Ґудзик!":"voice/0424.mp3",
+"Ґ — ґудзик!":"voice/0425.mp3",
+"Літера Д.":"voice/0426.mp3",
+"Це літера Д.":"voice/0427.mp3",
+"Дракончик!":"voice/0428.mp3",
+"Д — дракончик!":"voice/0429.mp3",
+"Літера Е.":"voice/0430.mp3",
+"Це літера Е.":"voice/0431.mp3",
+"Ескімо!":"voice/0432.mp3",
+"Е — ескімо!":"voice/0433.mp3",
+"Літера Є.":"voice/0434.mp3",
+"Це літера Є.":"voice/0435.mp3",
+"Єдиноріг!":"voice/0436.mp3",
+"Є — єдиноріг!":"voice/0437.mp3",
+"Літера Ж.":"voice/0438.mp3",
+"Це літера Ж.":"voice/0439.mp3",
+"Жабка!":"voice/0440.mp3",
+"Ж — жабка!":"voice/0441.mp3",
+"Літера З.":"voice/0442.mp3",
+"Це літера З.":"voice/0443.mp3",
+"Зайчик!":"voice/0444.mp3",
+"З — зайчик!":"voice/0445.mp3",
+"Це літера И.":"voice/0446.mp3",
+"И — кит!":"voice/0447.mp3",
+"Літера І.":"voice/0448.mp3",
+"Це літера І.":"voice/0449.mp3",
+"Іграшка!":"voice/0450.mp3",
+"І — іграшка!":"voice/0451.mp3",
+"Літера Ї.":"voice/0452.mp3",
+"Це літера Ї.":"voice/0453.mp3",
+"Їжачок!":"voice/0454.mp3",
+"Ї — їжачок!":"voice/0455.mp3",
+"Літера Й.":"voice/0456.mp3",
+"Це літера Й.":"voice/0457.mp3",
+"Йо-йо!":"voice/0458.mp3",
+"Й — йо-йо!":"voice/0459.mp3",
+"Літера К.":"voice/0460.mp3",
+"Це літера К.":"voice/0461.mp3",
+"Котик!":"voice/0462.mp3",
+"К — котик!":"voice/0463.mp3",
+"Літера Л.":"voice/0464.mp3",
+"Це літера Л.":"voice/0465.mp3",
+"Левик!":"voice/0466.mp3",
+"Л — левик!":"voice/0467.mp3",
+"Літера М.":"voice/0468.mp3",
+"Це літера М.":"voice/0469.mp3",
+"Мушля!":"voice/0470.mp3",
+"М — мушля!":"voice/0471.mp3",
+"Літера Н.":"voice/0472.mp3",
+"Це літера Н.":"voice/0473.mp3",
+"Нотка!":"voice/0474.mp3",
+"Н — нотка!":"voice/0475.mp3",
+"Літера О.":"voice/0476.mp3",
+"Це літера О.":"voice/0477.mp3",
+"Окуляри!":"voice/0478.mp3",
+"О — окуляри!":"voice/0479.mp3",
+"Літера П.":"voice/0480.mp3",
+"Це літера П.":"voice/0481.mp3",
+"Песик!":"voice/0482.mp3",
+"П — песик!":"voice/0483.mp3",
+"Літера Р.":"voice/0484.mp3",
+"Це літера Р.":"voice/0485.mp3",
+"Рибка!":"voice/0486.mp3",
+"Р — рибка!":"voice/0487.mp3",
+"Літера С.":"voice/0488.mp3",
+"Це літера С.":"voice/0489.mp3",
+"Сонечко!":"voice/0490.mp3",
+"С — сонечко!":"voice/0491.mp3",
+"Літера Т.":"voice/0492.mp3",
+"Це літера Т.":"voice/0493.mp3",
+"Т — тортик!":"voice/0494.mp3",
+"Літера У.":"voice/0495.mp3",
+"Це літера У.":"voice/0496.mp3",
+"Усмішка!":"voice/0497.mp3",
+"У — усмішка!":"voice/0498.mp3",
+"Літера Ф.":"voice/0499.mp3",
+"Це літера Ф.":"voice/0500.mp3",
+"Фея!":"voice/0501.mp3",
+"Ф — фея!":"voice/0502.mp3",
+"Літера Х.":"voice/0503.mp3",
+"Це літера Х.":"voice/0504.mp3",
+"Хмаринка!":"voice/0505.mp3",
+"Х — хмаринка!":"voice/0506.mp3",
+"Літера Ц.":"voice/0507.mp3",
+"Це літера Ц.":"voice/0508.mp3",
+"Цукерка!":"voice/0509.mp3",
+"Ц — цукерка!":"voice/0510.mp3",
+"Літера Ч.":"voice/0511.mp3",
+"Це літера Ч.":"voice/0512.mp3",
+"Черепашка!":"voice/0513.mp3",
+"Ч — черепашка!":"voice/0514.mp3",
+"Літера Ш.":"voice/0515.mp3",
+"Це літера Ш.":"voice/0516.mp3",
+"Шкарпетка!":"voice/0517.mp3",
+"Ш — шкарпетка!":"voice/0518.mp3",
+"Літера Щ.":"voice/0519.mp3",
+"Це літера Щ.":"voice/0520.mp3",
+"Щіточка!":"voice/0521.mp3",
+"Щ — щіточка!":"voice/0522.mp3",
+"Ь — вогонь!":"voice/0523.mp3",
+"Літера Ю.":"voice/0524.mp3",
+"Це літера Ю.":"voice/0525.mp3",
+"Юшка!":"voice/0526.mp3",
+"Ю — юшка!":"voice/0527.mp3",
+"Літера Я.":"voice/0528.mp3",
+"Це літера Я.":"voice/0529.mp3",
+"Яблучко!":"voice/0530.mp3",
+"Я — яблучко!":"voice/0531.mp3",
+"Поїхали!":"voice/0532.mp3",
+"Проведи кульку!":"voice/0533.mp3"}/*VO*/;
+const voOn=Object.keys(VO).length>0;
+if(!voOn&&'speechSynthesis' in window){pickVoice();speechSynthesis.addEventListener?.('voiceschanged',pickVoice)}
 const sents=t=>(t.match(/[^.!?]+[.!?]*/g)||[]).map(x=>x.trim()).filter(Boolean);
-const voBuf=new Map();let voSrc=null,voId=0;
-const voLoad=f=>{if(!voBuf.has(f))voBuf.set(f,fetch('voice/'+f).then(r=>{if(!r.ok)throw 0;return r.arrayBuffer()}).then(b=>new Promise((ok,no)=>A().decodeAudioData(b,ok,no))).catch(()=>{voBuf.delete(f);return null}));return voBuf.get(f)};
-function hush(){voId++;try{voSrc&&voSrc.stop()}catch(e){}voSrc=null;try{speechSynthesis.cancel()}catch(e){}}
-function say(t,cb){if(!Object.keys(VO).length)return sayTTS(t,cb);hush();const id=voId,q=sents(t).map(x=>VO[x]).filter(Boolean);let fin=false;const end=()=>{if(!fin){fin=true;cb&&cb()}};if(cb)setTimeout(end,2500+t.length*110);
-  q.forEach(voLoad);const next=()=>{if(id!==voId)return end();const f=q.shift();if(!f)return end();voLoad(f).then(b=>{const a=A();if(id!==voId)return end();if(!b||!a)return next();const s=a.createBufferSource();s.buffer=b;s.connect(a.destination);s.onended=next;voSrc=s;s.start()})};next()}
+// точний текст; інакше — той самий запис з іншим знаком чи великою літерою («Котик» → «Котик!»)
+const voKey=x=>x.replace(/[.!?]+$/,'').toLowerCase(),VOK={};for(const k in VO)VOK[voKey(k)]??=VO[k];
+VOK['це м’який знак']??=VO['М’який знак.'];
+const voOf=x=>VO[x]||VOK[voKey(x)];
+const voRaw=new Map();let voSrc=null,voId=0,voBusy=false,preId=0;
+// файл вантажиться один раз, коли потрібен; невдачу не запам'ятовуємо — наступного разу спробуємо знову
+const voGet=f=>{if(!voRaw.has(f))voRaw.set(f,fetch(f).then(r=>{if(!r.ok)throw 0;return r.arrayBuffer()}).catch(()=>{voRaw.delete(f);return null}));return voRaw.get(f)};
+const voLoad=f=>Promise.race([voGet(f).then(b=>b&&new Promise((ok,no)=>{const p=A().decodeAudioData(b.slice(0),ok,no);p&&p.catch&&p.catch(no)})).catch(()=>null),new Promise(r=>setTimeout(r,4000,null))]);
+// наперед, по одному: те, що ось-ось прозвучить на цьому екрані
+function voPre(...t){if(!voOn)return;const id=++preId,q=[...new Set(t.flat().flatMap(x=>sents(x||'')).map(voOf).filter(f=>f&&!voRaw.has(f)))];const next=()=>{if(id===preId&&q.length)voGet(q.shift()).then(next)};setTimeout(next,500)}
+function hush(){voId++;voBusy=false;try{voSrc&&voSrc.stop()}catch(e){}voSrc=null;if(!voOn)try{speechSynthesis.cancel()}catch(e){}}
+function say(t,cb){if(!voOn)return sayTTS(t,cb);hush();const id=voId,q=sents(t).map(voOf).filter(Boolean);let fin=false;const end=()=>{if(id===voId)voBusy=false;if(!fin){fin=true;cb&&cb()}};voBusy=q.length>0;if(cb)setTimeout(end,2500+t.length*110);
+  q.forEach(voGet);const next=()=>{if(id!==voId)return end();const f=q.shift();if(!f)return end();voLoad(f).then(b=>{const a=A();if(id!==voId)return end();if(!b||!a)return next();const s=a.createBufferSource();s.buffer=b;s.connect(a.destination);s.onended=next;voSrc=s;s.start()}).catch(next)};next()}
+// дочекатись кінця фрази, але не довше max — щоб похвала не обривала попереднє речення
+const quiet=(f,max=2500)=>{const t0=performance.now(),st=()=>voBusy&&performance.now()-t0<max?setTimeout(st,60):f();st()};
 function sayTTS(t,cb){let fin=false;const end=()=>{if(!fin){fin=true;cb&&cb()}};setTimeout(end,cb?1400+t.length*80:0);try{if(!('speechSynthesis' in window)||(!voice&&voicesKnown))return;speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);if(voice)u.voice=voice;u.lang=voice?voice.lang:'uk-UA';u.rate=.9;u.pitch=1.15;u.onend=end;speechSynthesis.speak(u)}catch(e){}}
 
 /* ---------- конфеті ---------- */
@@ -846,6 +1392,7 @@ const VIEWS={};
 VIEWS.home=()=>{
   app.innerHTML=`<div class="home"><h1>Привіт, Еммо!</h1><div class="tiles">${TILES.map((t,i)=>`<button class="tile" style="--c:${t.c};--d:${dk(t.c,.3)}" data-a="t" data-i="${i}">${ink(t.svg)}<span>${t.n}</span></button>`).join('')}</div></div>`;
   act.t=b=>{const t=TILES[+b.dataset.i];sfx.pop();go(t.v,t.arg);say(t.say)};
+  voPre(TILES.map(t=>t.say));
 };
 
 /* ---------- Знайди ---------- */
@@ -892,7 +1439,7 @@ VIEWS.search=sid=>{
   const ro=new ResizeObserver(()=>{fitView();const v=seen(),free=shuffle(v.filter(id=>!order.includes(id)));let re=false;
     order.forEach((id,i)=>{if(got.has(id)||v.includes(id)||!free.length)return;const n=free.pop();el(id)?.classList.remove('hint');asked.delete(id);asked.add(n);order[i]=n;cards[i].setAttribute('aria-label',ART[n].n);cards[i].firstElementChild.innerHTML=itemG(n);if(i===cur)re=true});
     if(re&&started&&!busy)ask()});ro.observe(stage);
-  mark();const t0=setTimeout(()=>{started=true;ask()},350);
+  mark();const t0=setTimeout(()=>{started=true;ask()},350);voPre(order.map(id=>[`Знайди ${ART[id].a}!`,ART[id].say]).flat(),PRAISE,'Ура! Ти все знайшла!');
   cleanup=()=>{off=true;clearTimeout(hintT);clearTimeout(t0);ro.disconnect()};
 };
 
@@ -900,7 +1447,7 @@ VIEWS.search=sid=>{
 VIEWS.pages=()=>{
   app.innerHTML=bar(B('home',IC.home,'Додому'),'<h1>Розмальовки</h1>','<span style="width:68px"></span>')+`<div class="grid">${PAGES.map(id=>id.startsWith('img:')?`<button class="pick sq" data-a="p" data-k="${id}" aria-label="${RASTER[id.slice(4)]}"><img src="img/${id.slice(4)}.png" alt=""></button>`:`<button class="pick sq" data-a="p" data-k="${id}" aria-label="${ART[id].n}"><svg viewBox="-6 -6 112 112">${itemG(id)}</svg></button>`).join('')}</div>`;
   lineArt(app);
-  act.p=b=>{const k=b.dataset.k;sfx.pop();say(k.startsWith('img:')?RASTER[k.slice(4)]:ART[k].n);go('color',k)};
+  act.p=b=>{const k=b.dataset.k;sfx.pop();go('color',k);say(k.startsWith('img:')?RASTER[k.slice(4)]:ART[k].n)};
 };
 VIEWS.color=id=>{
   if(String(id).startsWith('img:'))return VIEWS.colorImg(id);
@@ -1107,7 +1654,7 @@ VIEWS.puzzle=i=>{
       if(locked.size===G.c*G.r){finished=true;doneT=setTimeout(()=>{build();celebrate('Ура! Пазл готовий!',()=>go('puzzle',(i+1)%PUZ.length),()=>go('puzzles'))},450)}}};
   ps.addEventListener('pointerup',drop);ps.addEventListener('pointercancel',drop);
   let rt=0;const ro=new ResizeObserver(()=>{clearTimeout(rt);rt=setTimeout(()=>{if(Math.abs(ps.clientWidth-lastW)>2||Math.abs(ps.clientHeight-lastH)>2)build()},120)});ro.observe(ps);
-  const sayT=setTimeout(()=>say('Збери картинку!'),300);
+  const sayT=setTimeout(()=>say('Збери картинку!'),300);voPre('Ура! Пазл готовий!');
   cleanup=()=>{clearTimeout(sayT);ro.disconnect();clearTimeout(rt);clearTimeout(doneT);if(!P.src)URL.revokeObjectURL(url)};
 };
 
@@ -1200,6 +1747,7 @@ function mk(id,right=''){
   act.sound=()=>{say(G.text);demo()};
   G.ask=(t,quiet)=>{G.text=t;pr.textContent=t;if(!quiet)say(t);idle()};
   G.later=(f,ms)=>{const t=setTimeout(()=>{T.delete(t);if(G.on)f()},ms);T.add(t);return t};
+  G.quiet=f=>quiet(()=>{if(G.on)f()});
   G.say=(t,cb)=>say(t,cb&&(()=>{if(G.on)cb()}));
   // вузол: {x,y,s,r} — центр, масштаб, поворот
   G.add=(html,o={},parent=root)=>{
@@ -1226,7 +1774,7 @@ function mk(id,right=''){
   G.clear=()=>{root.innerHTML='';topEl.innerHTML='';G.tool=G.help=null;live.clear()};
   G.star=(x,y,k=18)=>{const q=new DOMPoint(x,y).matrixTransform(svg.getScreenCTM());burst(q.x,q.y,k)};
   G.scene=(bg,lay)=>{G.bg=bg;G.layout=lay;G.p=null;fit()};
-  G.win=(t,ms=700)=>{G.help=null;G.done=true;G.later(()=>celebrate(t,()=>go(id,state.arg),()=>go('cat',CATOF(id))),ms)};
+  G.win=(t,ms=700)=>{G.help=null;G.done=true;G.later(()=>G.quiet(()=>celebrate(t,()=>go(id,state.arg),()=>go('cat',CATOF(id)))),ms)};
   const fit=()=>{const w=stage.clientWidth,h=stage.clientHeight;if(!w||!h||!G.layout)return;const p=w/h<1;if(p===G.p)return;G.p=p;G.W=p?800:1200;G.H=p?1000:750;svg.setAttribute('viewBox',`0 0 ${G.W} ${G.H}`);bgEl.innerHTML=ink(G.bg(p));G.layout(p)};
   const pt=e=>{const m=svg.getScreenCTM().inverse(),q=new DOMPoint(e.clientX,e.clientY).matrixTransform(m);return{x:q.x,y:q.y}};
   // рука показує, що робити, коли дитина зупинилась
@@ -1372,7 +1920,7 @@ VIEWS.numbers=()=>{
     G.help=()=>ns[cur]&&{x:ns[cur].x,y:ns[cur].y};
   };
   G.scene(()=>full('#B28CDB')+`<path d="M-900 -900 H700 L-100 1900 H-900Z" fill="#fff" fill-opacity=".07"/><g font-weight="900" fill="#A47CD0" text-anchor="middle">${[...Array(60)].map((_,i)=>{const x=-560+(i%12)*200+(Math.floor(i/12)%2)*100,y=-60+Math.floor(i/12)*250;return `<text x="${x}" y="${y}" font-size="${110+i%3*36}" transform="rotate(${-18+i%5*9} ${x} ${y})">${(i*7)%9+1}</text>`}).join('')}</g><g fill="#C4A3E6" fill-opacity=".55">${[[90,690,1.9],[420,760,2.3],[830,730,2.1],[1180,700,2]].map(([x,y,k])=>`<g transform="translate(${x} ${G.H-750+y}) scale(${k})"><ellipse rx="70" ry="34"/><circle cx="-36" cy="-18" r="30"/><circle cx="14" cy="-30" r="40"/><circle cx="56" cy="-10" r="26"/></g>`).join('')}</g>`,build);
-  G.later(()=>G.ask('Знайди цифру один!'),350);
+  G.later(()=>G.ask('Знайди цифру один!'),350);voPre(NUM.slice(1).map(x=>cap(x)+'!'));
 };
 
 /* ---------- Вчимося: літери — веди кульку по доріжці ---------- */
@@ -1439,7 +1987,7 @@ VIEWS.trace=i=>{
       if(fin){ball.show(false);end.show(false);return}
       const b=pos(k,t),e=pos(k,len[k]);ball.x=b[0];ball.y=b[1];ball.draw();end.x=e[0];end.y=e[1];end.draw();end.show(len[k]>6&&t<len[k]-10)};
     const next=()=>{sfx.snap();G.star(...pos(k,len[k]),10);k++;t=0;hold=false;
-      if(k>=st.length){fin=true;const s=new Set(store.get('emma-abc',[]));s.add(ch);store.set('emma-abc',[...s]);draw();say(word1);pic.play('yes');G.done=true;G.help=null;G.later(()=>celebrate(`${ch} — ${word}!`,()=>go('trace',(i+1)%ABC.length),()=>go('letters')),2300)}else{draw();ball.play('wig')}};
+      if(k>=st.length){fin=true;const s=new Set(store.get('emma-abc',[]));s.add(ch);store.set('emma-abc',[...s]);draw();say(word1);pic.play('yes');G.done=true;G.help=null;G.later(()=>G.quiet(()=>celebrate(`${ch} — ${word}!`,()=>go('trace',(i+1)%ABC.length),()=>go('letters'))),2300)}else{draw();ball.play('wig')}};
     let hold=false;
     // кулька їде лише вперед і лише поблизу пальця: перескочити на інший штрих не вийде
     const mv=q=>{if(fin||!hold)return;if(len[k]<6){next();return}
@@ -1532,15 +2080,15 @@ VIEWS.aqua=()=>{
     G.tap(tap,()=>{if(S.busy)return;if(S.step===0)water(0,()=>nextStep());else if(S.step===4){S.dirty=false;S.lvl=0;wat.in.innerHTML=wat.in.innerHTML.replace('#76833F','#45BDEB').replace('fill-opacity="0.72"','fill-opacity="0.42"').replace('#5F6B2F','#C9F1FF');water(1,()=>nextStep())}else{tap.play('wig');sfx.boop()}});
     if(S.step===1){
       G.add(`<g ${stk(5)}><path d="M-70 -50 Q0 -150 70 -50" fill="none" stroke-width="7"/><path d="M-76 -50 L-56 66 Q0 84 56 66 L76 -50Z" fill="#FFD23F"/><ellipse cy="-50" rx="76" ry="20" fill="#D9A02B"/></g>${shd('M24 -32 Q56 -36 74 -46 L55 64 Q36 72 12 74 Q34 20 24 -32Z',.15)}${shd('M-70 -52 Q-40 -66 0 -66 Q40 -66 70 -52 Q40 -56 0 -56 Q-40 -56 -70 -52Z',.2)}${shine(-44,0,6,24,-8)}`).put(bk.x,bk.y,bs);
-      trash.forEach((n,i)=>n&&G.drag(n,{tap:()=>say(`Це ${ART[TR[i]].n}!`),drop:()=>{if(!near(n,bk.x,bk.y-20,190))return false;S.tr[i]=true;G.lock(n);n.fly({x:bk.x,y:bk.y-100,s:.8},200,()=>n.fly({y:bk.y-20,s:.2},260,()=>{n.del();sfx.snap();G.star(bk.x,bk.y-60,10)}));if(S.tr.every(Boolean))G.later(nextStep,900);return true}}));
+      trash.forEach((n,i)=>n&&G.drag(n,{tap:()=>say(`Це ${ART[TR[i]].n}!`),drop:()=>{if(!near(n,bk.x,bk.y-20,190))return false;S.tr[i]=true;G.lock(n);n.fly({x:bk.x,y:bk.y-100,s:.8},200,()=>n.fly({y:bk.y-20,s:.2},260,()=>{n.del();sfx.snap();G.star(bk.x,bk.y-60,10)}));if(S.tr.every(Boolean))G.later(()=>G.quiet(nextStep),900);return true}}));
       G.help=()=>{const n=trash.find((q,i)=>q&&!S.tr[i]);return n&&{x:n.x,y:n.y,x2:bk.x,y2:bk.y-40}};
     }else if(S.step===2){
       const sp=G.add(`<g ${stk(5)}><rect x="-62" y="-40" width="124" height="80" rx="20" fill="#FFD23F"/><path d="M-62 14 H62 V20 Q62 40 42 40 H-42 Q-62 40 -62 20Z" fill="#4CC9F0"/></g>${shd('M40 -36 Q58 -34 59 -20 V20 Q58 37 42 37 H-20 Q38 34 40 -36Z',.12)}${lit('M-54 -18 Q-54 -32 -40 -33 H0 Q-40 -26 -44 -2Z',.45)}${[[-34,-16,8],[4,-22,6],[34,-6,9],[-8,0,6]].map(([x,y,r])=>K(x,y,r,'#E0A81C')).join('')}`).put(bk.x,bk.y-10,p?1.3:1.1);
-      G.tool={n:sp,move:(q,d)=>{let hit=false;al.forEach((n,i)=>{if(S.al[i]>0&&near(n,q.x,q.y,118)){hit=true;S.al[i]=Math.max(0,S.al[i]-d/520);if(S.al[i]<.12){S.al[i]=0;sfx.snap();G.star(n.x,n.y,12)}n.el.style.opacity=S.al[i]}});if(hit)rubS(1800,.08);if(!S.al.some(Boolean)){G.tool=null;sp.fly(sp.home,400);G.later(nextStep,700)}}};
+      G.tool={n:sp,move:(q,d)=>{let hit=false;al.forEach((n,i)=>{if(S.al[i]>0&&near(n,q.x,q.y,118)){hit=true;S.al[i]=Math.max(0,S.al[i]-d/520);if(S.al[i]<.12){S.al[i]=0;sfx.snap();G.star(n.x,n.y,12)}n.el.style.opacity=S.al[i]}});if(hit)rubS(1800,.08);if(!S.al.some(Boolean)){G.tool=null;sp.fly(sp.home,400);G.later(()=>G.quiet(nextStep),700)}}};
       G.help=()=>{const i=S.al.findIndex(v=>v>0);return i<0?null:{x:al[i].x-60,y:al[i].y,x2:al[i].x+60,y2:al[i].y+20,rub:1}};
     }else if(S.step===3){
       const cx=gap+2,cy=R.y+50,pc=G.add(`<path d="${NT}Z" transform="translate(${-cx} ${-cy})" fill="#BFF0F7" ${stk(6).replace(D,'#4B93AE')}/>${pathS('M-40 -30 L-54 10 M-14 -30 L-32 20','#fff',9,'stroke-linecap="round"')}`).put(bk.x+(p?40:60),bk.y-10,p?1.2:1.05,18);
-      G.drag(pc,{drop:()=>{if(!near(pc,cx,cy,170))return false;S.fix=true;G.lock(pc);pc.fly({x:cx,y:cy,s:1,r:0},260,()=>{sfx.ding();G.star(cx,cy,22);G.later(nextStep,700)});return true}});
+      G.drag(pc,{drop:()=>{if(!near(pc,cx,cy,170))return false;S.fix=true;G.lock(pc);pc.fly({x:cx,y:cy,s:1,r:0},260,()=>{sfx.ding();G.star(cx,cy,22);G.later(()=>G.quiet(nextStep),700)});return true}});
       G.help=()=>({x:pc.x,y:pc.y,x2:cx,y2:cy});
     }else if(S.step===5){
       const fx=i=>p?130+i*170:220+i*190,ns=FI.map((id,i)=>{if(S.fi[i])return null;const n=G.add(`<g></g>`);n.in.innerHTML=`<g>${cen(id)}</g><circle class="bubl" r="68" fill="#BFEFFF" fill-opacity=".35" stroke="#fff" stroke-width="5"/>`;n.put(fx(i),bk.y+(p?0:-4),p?1.15:1);
@@ -1552,7 +2100,7 @@ VIEWS.aqua=()=>{
   };
   const nextStep=()=>{S.step++;build(G.p);sfx.ding();G.ask(ASK[S.step])};
   G.scene(()=>full('#C3E37A')+[...Array(30)].map((_,i)=>`<rect x="${-1500+i*150}" y="-3000" width="75" height="7000" fill="#ABD459"/><rect x="${-1500+i*150}" y="-3000" width="7" height="7000" fill="#93BE43" fill-opacity=".5"/>${[...Array(5)].map((_,k)=>`<path d="${heartP(-1500+i*150+112,-60+k*230+(i%2)*115,1.5)}" fill="#ABD459"/>`).join('')}`).join('')+`<path d="M200 -900 H800 L200 1700 H-600Z" fill="#fff" fill-opacity=".12"/>`,build);
-  G.later(()=>G.ask(ASK[0]),350);
+  G.later(()=>G.ask(ASK[0]),350);voPre(ASK);
 };
 /* ---------- Лікар: «Зубки» ---------- */
 const DAT=[['bear','ведмедику','#C08A5C'],['cat','котику','#F0B36A'],['fox','лисичці','#EE8640'],['rabbit','зайчику','#EADFD8'],['unicorn','єдиноріжці','#FFD9EC']];
@@ -1592,15 +2140,15 @@ VIEWS.teeth=()=>{
       const gs=spots.map(([i,d],j)=>{if(!S.g[j])return null;const c=['#FF4FA3','#7BC950','#9B6BFF'][j],n=G.add(`<circle r="96" fill="#fff" fill-opacity="0"/><g class="bob">${cast('<circle r="60"/>',8,12,.2)}${[...Array(11)].map((_,z)=>{const a=(z*360/11+8)*Math.PI/180,q=66+(z%3)*7,cs=Math.cos(a),sn=Math.sin(a),l=lt(c,.12);return `<path d="M${f1(cs*46)} ${f1(sn*46)} L${f1(cs*q)} ${f1(sn*q)}" stroke="${l}" stroke-width="13" stroke-linecap="round"/><circle cx="${f1(cs*(q+4))}" cy="${f1(sn*(q+4))}" r="${9+z%2*2}" fill="${l}"/><circle cx="${f1(cs*(q+4)-2.5)}" cy="${f1(sn*(q+4)-3)}" r="3" fill="#fff" fill-opacity=".55"/>`}).join('')}
           <circle r="57" fill="${lt(c,.12)}"/><path d="M-44 -28 Q-22 -50 8 -48 Q44 -42 48 -4 Q48 34 14 48 Q-22 52 -42 24 Q-54 -4 -44 -28Z" fill="${dk(c,.12)}"/><path d="M49 -10 Q54 34 14 50 Q-22 54 -42 26 Q-14 40 14 32 Q42 22 49 -10Z" fill="#2b1f4a" fill-opacity=".16"/><g fill="${lt(c,.3)}" fill-opacity=".8"><ellipse cx="-27" cy="-36" rx="12" ry="7" transform="rotate(-35 -27 -36)"/><circle cx="-41" cy="-16" r="4.5"/><ellipse cx="30" cy="30" rx="9" ry="6" transform="rotate(-40 30 30)"/><circle cx="-26" cy="32" r="5"/></g>
           <circle cx="-20" cy="-9" r="17" fill="#fff"/><circle cx="21" cy="-9" r="15" fill="#fff"/><circle cx="-17" cy="-7" r="10.5" fill="#4A1C3A"/><circle cx="19" cy="-7" r="9.5" fill="#4A1C3A"/><circle cx="-13.5" cy="-11" r="3.6" fill="#fff"/><circle cx="22" cy="-10.5" r="3.2" fill="#fff"/><path d="M-34 -28 Q-26 -36 -14 -33 M36 -27 Q28 -34 16 -31" stroke="${dk(c,.5)}" stroke-width="4" fill="none" stroke-linecap="round"/><path d="M-15 21 Q2 12 18 20 Q14 36 1 36 Q-12 36 -15 21Z" fill="#4A1030"/><path d="M-7 32 Q1 25 10 31 Q6 36 1 36 Q-4 36 -7 32Z" fill="#E8607E"/><path d="M-9 18.6 L-3 25 L2 16.6Z" fill="#fff"/></g>`).put(X(TX(i)+(d>0?20:-10)),Y(TY(i)+(d>0?104:-104)),k*(p?1.15:1));
-        G.tap(n,()=>{S.g[j]=0;G.lock(n);sfx.boing();G.star(n.x,n.y,20);say(pick(['Геть, мікробе!','Ой-ой, тікаю!','Бувай, мікробе!']));n.fly({x:n.x+(n.x<G.W/2?-900:900),y:n.y-300,r:700,s:.5},800,()=>n.del());if(!S.g.some(Boolean))G.later(nextStep,1000)});return n});
+        G.tap(n,()=>{S.g[j]=0;G.lock(n);sfx.boing();G.star(n.x,n.y,20);say(pick(['Геть, мікробе!','Ой-ой, тікаю!','Бувай, мікробе!']));n.fly({x:n.x+(n.x<G.W/2?-900:900),y:n.y-300,r:700,s:.5},800,()=>n.del());if(!S.g.some(Boolean))G.later(()=>G.quiet(nextStep),1000)});return n});
       G.help=()=>{const n=gs.find((g,j)=>g&&S.g[j]);return n&&{x:n.x,y:n.y}};
     }else if(S.step===1){
       const br=G.add(`<g transform="rotate(${p?24:16})">${cast('<path d="M-72 0 Q-72 -36 -60 -36 H48 Q60 -34 60 0 Q96 6 120 18 L320 58 Q344 66 338 86 Q332 102 310 98 L110 56 Q80 50 50 36 H-55 Q-72 34 -72 18Z"/>',6,20,.24)}<path d="M52 -2 Q90 4 120 18 L320 58 Q344 66 338 86 Q332 102 310 98 L110 56 Q80 50 50 34Z" fill="#3FB4E8" stroke="#1F6F9E" stroke-width="5"/><path d="M150 25 L262 47 L254 84 L142 61Z" fill="#fff" fill-opacity=".85"/><path d="M166 30 L160 63 M190 35 L184 68 M214 39 L208 73 M238 44 L232 78" stroke="#8FD6F5" stroke-width="7"/>${[-60,-38,-16,6,28].map((x,j)=>`<rect x="${x}" y="-36" width="22" height="42" rx="6" fill="${j%2?'#F7FBFF':'#FFD968'}" stroke="${j%2?'#9DB7CC':'#D29A2E'}" stroke-width="3.5"/><path d="M${x+7} -30 V0 M${x+14} -30 V0" stroke="${j%2?'#C5D6E4':'#EDB945'}" stroke-width="2.5"/>`).join('')}<rect x="-72" y="0" width="132" height="36" rx="17" fill="#3FB4E8" stroke="#1F6F9E" stroke-width="5"/>${shd('M-68 20 Q-66 33 -55 33 H50 Q80 47 110 53 L310 95 Q328 98 335 84 Q326 90 312 86 L112 43 Q80 36 54 22Z',.15)}${lit('M-58 7 H44 Q82 14 116 26 L140 31 L138 37 L112 31 Q80 20 44 14 H-58 Q-63 10 -58 7Z',.6)}</g>`).put(p?400:905,p?900:392,p?.95:1);
-      G.tool={n:br,move:(q,d)=>{let hit=0;th.forEach((n,i)=>{if(inT(n,q)&&S.dirt[i]>0){hit=1;S.dirt[i]=Math.max(0,S.dirt[i]-d/(430*k));S.foam[i]=Math.min(.95,1-S.dirt[i]);if(S.dirt[i]<.1){S.dirt[i]=0;S.foam[i]=.95;sfx.snap()}n.upd()}});if(hit)rubS(3200,.09);if(!S.dirt.some(Boolean)){G.tool=null;br.fly(br.home,400);G.later(nextStep,600)}}};
+      G.tool={n:br,move:(q,d)=>{let hit=0;th.forEach((n,i)=>{if(inT(n,q)&&S.dirt[i]>0){hit=1;S.dirt[i]=Math.max(0,S.dirt[i]-d/(430*k));S.foam[i]=Math.min(.95,1-S.dirt[i]);if(S.dirt[i]<.1){S.dirt[i]=0;S.foam[i]=.95;sfx.snap()}n.upd()}});if(hit)rubS(3200,.09);if(!S.dirt.some(Boolean)){G.tool=null;br.fly(br.home,400);G.later(()=>G.quiet(nextStep),600)}}};
       G.help=()=>{const i=S.dirt.findIndex(v=>v>0);return i<0?null:{x:th[i].x-60*k,y:th[i].y,x2:th[i].x+60*k,y2:th[i].y,rub:1}};
     }else if(S.step===2){
       const sh=G.add(`<g class="drops" fill="#7AD3FF" ${stk(3).replace(D,'#3A9AD0')}>${[[-40,16],[-14,34],[14,18],[40,36],[0,62]].map(([x,y])=>`<path d="M${x} ${y-14} Q${x+13} ${y+6} ${x} ${y+12} Q${x-13} ${y+6} ${x} ${y-14}Z"/>`).join('')}</g><g ${stk(6)}><path d="M20 -34 Q60 -70 120 -66 L300 -60 V-28 L124 -34 Q80 -36 50 -8Z" fill="#AFC0D4"/><path d="M-58 0 Q-50 -52 0 -54 Q50 -52 58 0Z" fill="#D7E3EF"/><rect x="-64" y="-8" width="128" height="17" rx="8" fill="#8499B5"/></g>${shd('M300 -44 L122 -50 Q74 -52 40 -22 L50 -8 Q80 -36 124 -34 L300 -28Z M20 -50 Q50 -44 56 -6 H26 Q36 -30 20 -50Z',.14)}${lit('M56 -52 Q84 -62 120 -60 L290 -54 V-49 L120 -54 Q86 -56 60 -46Z M-42 -10 Q-36 -42 -8 -46 Q-26 -36 -30 -10Z',.7)}`).put(p?400:890,p?900:375,p?1.1:1.05);
-      G.tool={n:sh,move:(q,d)=>{let hit=0;th.forEach((n,i)=>{if(S.foam[i]>0&&inT(n,{x:q.x,y:q.y+(i<4?0:10)})){hit=1;S.foam[i]=Math.max(0,S.foam[i]-d/(260*k));if(S.foam[i]<.12){S.foam[i]=0;tone(880+i*60,.2,'triangle',.14);G.star(n.x,n.y,8)}n.upd()}});if(hit)rubS(1100,.09);if(!S.foam.some(Boolean)){G.tool=null;sh.fly(sh.home,400);G.later(nextStep,700)}}};
+      G.tool={n:sh,move:(q,d)=>{let hit=0;th.forEach((n,i)=>{if(S.foam[i]>0&&inT(n,{x:q.x,y:q.y+(i<4?0:10)})){hit=1;S.foam[i]=Math.max(0,S.foam[i]-d/(260*k));if(S.foam[i]<.12){S.foam[i]=0;tone(880+i*60,.2,'triangle',.14);G.star(n.x,n.y,8)}n.upd()}});if(hit)rubS(1100,.09);if(!S.foam.some(Boolean)){G.tool=null;sh.fly(sh.home,400);G.later(()=>G.quiet(nextStep),700)}}};
       G.help=()=>{const i=S.foam.findIndex(v=>v>0);return i<0?null:{x:th[i].x-60*k,y:th[i].y,x2:th[i].x+60*k,y2:th[i].y,rub:1}};
     }else if(S.step===3&&!S.fix){
       const t=th[bad],cx=70,cy=-44,pc=G.add(`<g transform="scale(1 -1) translate(${-cx} ${cy})">${cast(`<path d="${PIECE}"/>`,8,-12,.25)}<path d="${PIECE}" fill="#FFFAEE" stroke="#B79A68" stroke-width="5" stroke-linejoin="round"/>${shd('M124 6 Q120 84 62 86 Q44 87 28 82 L30 66 Q92 76 104 2Z',.09)}${lit('M70 40 L82 14 L92 14 L78 48Z',.8)}</g><circle r="70" fill="#fff" fill-opacity="0"/>`).put(p?400:600,p?885:380,k*1.35,14),tx=t.x+cx*k,ty=t.y+cy*k;
@@ -1610,7 +2158,7 @@ VIEWS.teeth=()=>{
   };
   const nextStep=()=>{S.step++;build(G.p);sfx.ding();G.ask(ASK[S.step])};
   G.scene(()=>full(skin)+`<g fill="none" stroke="${dk(skin,.2)}" stroke-width="6" stroke-linecap="round" stroke-opacity=".5">${[...Array(56)].map((_,i)=>{const x=-560+(i%14)*180+(Math.floor(i/14)%2)*90,y=-240+Math.floor(i/14)*330;return `<path d="M${x} ${y} q8 16 24 18 M${x+26} ${y-6} q6 14 20 14"/>`}).join('')}</g>`,build);
-  G.later(()=>G.ask(ASK[0]),350);
+  G.later(()=>G.ask(ASK[0]),350);voPre(ASK);
 };
 
 /* ---------- Лікар: «Лікарня» — подряпина або застуда ---------- */
@@ -1672,12 +2220,12 @@ VIEWS.doctor=()=>{
         <path d="M-20 22 V-22 Q-20 -36 -6 -36 H22 Q34 -36 34 -22 V22Z" fill="#F4FBFE" stroke="#2A78A0" stroke-width="6"/>${shd('M12 -33 H22 Q31 -33 31 -22 V19 H12Z M-17 4 H31 V19 H-17Z',.09)}<rect x="-68" y="-30" width="54" height="22" rx="7" fill="#F4FBFE" stroke="#2A78A0" stroke-width="6"/><rect x="-22" y="82" width="48" height="50" rx="10" fill="#FFFDF7"/>${shd('M-22 122 H26 Q26 132 16 132 H-12 Q-22 132 -22 122Z',.1)}<path d="M2 91 v32 M-14 107 h32" stroke="#D6415B" stroke-width="10" stroke-linecap="round"/>`).put(slot(1)[0]+(p?0:4),slot(1)[1]-(p?36:50),p?.88:1.02);
       const pls=S.pl!=null?[]:PL.map((c,i)=>G.add(plaster(c)).put(...(p?S.step===2?slot(i):[650,846+i*48]:S.step===2?slot(i):[1012,560+i*46]),S.step===2?(p?.92:1.12):(p?.46:.5)));
       if(S.step===0){
-        G.tool={n:cot,move:(q,d)=>{let hit=0;ds.forEach((n,i)=>{if(S.dirt[i]>0&&near(n,q.x,q.y,82*hs)){hit=1;S.dirt[i]=Math.max(0,S.dirt[i]-d/330);if(S.dirt[i]<.12){S.dirt[i]=0;sfx.snap()}n.el.style.opacity=S.dirt[i]}});if(hit)rubS(1500,.06);if(!S.dirt.some(Boolean)){G.tool=null;cot.fly(cot.home,350);G.later(nextStep,500)}}};
+        G.tool={n:cot,move:(q,d)=>{let hit=0;ds.forEach((n,i)=>{if(S.dirt[i]>0&&near(n,q.x,q.y,82*hs)){hit=1;S.dirt[i]=Math.max(0,S.dirt[i]-d/330);if(S.dirt[i]<.12){S.dirt[i]=0;sfx.snap()}n.el.style.opacity=S.dirt[i]}});if(hit)rubS(1500,.06);if(!S.dirt.some(Boolean)){G.tool=null;cot.fly(cot.home,350);G.later(()=>G.quiet(nextStep),500)}}};
         G.help=()=>{const i=S.dirt.findIndex(v=>v>0);return i<0?null:{x:ds[i].x-50,y:ds[i].y,x2:ds[i].x+50,y2:ds[i].y,rub:1}};
       }else if(S.step===1){
         let left=6;G.tool={n:spr,move:(q,d)=>{const t=performance.now();if(!near({x:q.x-30,y:q.y},wx,wy,190)||t-(G.lp||0)<240)return;G.lp=t;left--;noise(.2,4200,.12);
           for(let j=0;j<5;j++){const b=G.add('<circle r="9" fill="#9FE08A" stroke="#5DA62B" stroke-width="3"/>',{x:q.x-70,y:q.y-20});b.fly({x:wx+rnd(-60,60),y:wy+rnd(-70,70),s:.4},380,()=>b.del())}
-          S.red=.4+left*.1;wound.el.style.opacity=S.red;if(left<=0){G.tool=null;spr.fly(spr.home,350);G.later(nextStep,700)}}};
+          S.red=.4+left*.1;wound.el.style.opacity=S.red;if(left<=0){G.tool=null;spr.fly(spr.home,350);G.later(()=>G.quiet(nextStep),700)}}};
         G.help=()=>({x:spr.x,y:spr.y,x2:wx+60,y2:wy});
       }else if(S.pl==null){
         pls.forEach((n,i)=>G.drag(n,{drop:()=>{if(!near(n,wx,wy,170))return false;S.pl=i;G.lock(n);pls.forEach(m=>m!==n&&m.show(false));n.fly({x:wx,y:wy,s:1.02,r:-14},260,()=>{sfx.ding();G.star(wx,wy,26);G.later(out,1100)});return true}}));
@@ -1699,8 +2247,8 @@ VIEWS.doctor=()=>{
       const i=S.step,n=ns[i];
       if(n&&i<3){G.drag(n,{drop:()=>{const [x,y]=it.to;if(!near(n,x,y,p?210:200))return false;S.done[i]=1;G.lock(n);G.help=null;
           n.fly({x,y,s:it.s,r:it.r},260,()=>{
-            if(i===0){const m=n.el.querySelector('.mer');let k=0;const st=()=>{k++;m.setAttribute('y',20-k*16);m.setAttribute('height',56+k*16);tone(420+k*70,.1,'sine',.14);if(k<5)G.later(st,260);else{say('Ой! Тридцять вісім! Треба лікувати.');G.star(x,y,10);G.later(()=>{n.fly(n.home,500);G.later(nextStep,700)},2300)}};st()}
-            else if(i===1){sfx.ding();G.star(x,y,16);say('Ах, як приємно!');G.later(nextStep,1700)}
+            if(i===0){const m=n.el.querySelector('.mer');let k=0;const st=()=>{k++;m.setAttribute('y',20-k*16);m.setAttribute('height',56+k*16);tone(420+k*70,.1,'sine',.14);if(k<5)G.later(st,260);else{say('Ой! Тридцять вісім! Треба лікувати.');G.star(x,y,10);G.later(()=>{n.fly(n.home,500);G.later(()=>G.quiet(nextStep),700)},2300)}};st()}
+            else if(i===1){sfx.ding();G.star(x,y,16);say('Ах, як приємно!');G.later(()=>G.quiet(nextStep),1700)}
             else{[0,.4,.8].forEach(d=>tone(240,.16,'sine',.2,d,180));say('Смачний чай! Дякую!');G.later(()=>{G.star(...P(0,0),30);sfx.ding();out()},2100)}});
           return true}});const it=items[i];G.help=()=>({x:n.x,y:n.y,x2:it.to[0],y2:it.to[1]})}
     }
