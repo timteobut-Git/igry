@@ -192,6 +192,9 @@ h1{margin:0;font-size:clamp(32px,5vw,52px);font-weight:900;line-height:1.05;text
 .cwrap{padding:0 12px 8px;gap:10px}.side{gap:7px}.pal{grid-template-columns:repeat(2,44px);gap:6px 8px;align-content:safe center}.sw{width:44px;height:44px;border-width:4px}
 .dwrap{padding:0 12px 8px;gap:10px}.dpanel{width:58%;gap:5px}.tabs{flex-wrap:nowrap;gap:6px}.tab{width:46px;height:46px;border-radius:14px}.opts{grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;padding:6px}.opt{border-radius:16px}.crow{gap:8px}.slots{flex-direction:column;gap:4px}.slot{width:42px;height:42px}.dpal2{grid-template-columns:repeat(9,minmax(0,40px));gap:5px;width:auto;flex:1}.dsw2{width:100%;height:auto;aspect-ratio:1;border-width:3px}
 .home{padding:8px 16px 14px;gap:10px}.tiles:not(.c2):not(.c4){gap:12px;width:min(100%,600px)}.tiles:not(.c2):not(.c4) .tile{font-size:17px;padding:6px 6px 10px;border-radius:22px;gap:2px}.tiles:not(.c2):not(.c4) .tile svg{width:auto;height:88px}}
+/* вибір сценарію */
+.scn{justify-content:flex-start}.tiles.sc,.tiles.sc:not(.c2):not(.c4){grid-template-columns:repeat(auto-fill,minmax(min(210px,42vw),1fr))!important;width:min(100%,1160px)}.tiles.sc .tile{grid-column:auto!important}
+@media (max-height:500px) and (min-aspect-ratio:6/5){.tiles.sc,.tiles.sc:not(.c2):not(.c4){grid-template-columns:repeat(auto-fill,minmax(150px,1fr))!important}}
 /* ===== кінець CSS v3 ===== */
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
@@ -1388,7 +1391,7 @@ function fly(g,id,card){if(reduced){card.classList.add('got');return}const r=g.g
 function darkLines(root){root.querySelectorAll('.sh').forEach(el=>el.remove());root.querySelectorAll('[data-w]').forEach(el=>el.setAttribute('stroke',D))}
 function lineArt(root){darkLines(root);root.querySelectorAll('g [fill]').forEach(el=>{if(!el.classList.contains('k')&&el.getAttribute('fill')!=='none'){el.setAttribute('fill','#fff');el.classList.add('reg')}})}
 
-const VIEWS={};
+const VIEWS={},SCEN={};   // SCEN[гра]=[{id,n,c,svg,run}] — сценарії гри (файли igry/*.js, вставляє tools/zbirka.py)
 VIEWS.home=()=>{
   app.innerHTML=`<div class="home"><h1>Привіт, Еммо!</h1><div class="tiles">${TILES.map((t,i)=>`<button class="tile" style="--c:${t.c};--d:${dk(t.c,.3)}" data-a="t" data-i="${i}">${ink(t.svg)}<span>${t.n}</span></button>`).join('')}</div></div>`;
   act.t=b=>{const t=TILES[+b.dataset.i];sfx.pop();go(t.v,t.arg);say(t.say)};
@@ -1743,7 +1746,7 @@ function mk(id,right=''){
   app.innerHTML=bar(B('back',IC.back,'Інші ігри'),'<div class="prompt gp" id="pr"></div>',right+B('sound',IC.speak,'Повторити'))+`<div class="stage"><svg class="gm" data-g="${id}"><g></g><g></g><g class="front"></g></svg></div>`;
   const stage=$('.stage'),svg=$('.gm'),pr=$('#pr'),[bgEl,root,topEl]=svg.children,T=new Set(),live=new Map();
   const G={svg,root,p:null,W:1200,H:750,on:true,text:'',tool:null,help:null,layout:null,bg:null};
-  act.back=()=>{sfx.pop();go('cat',CATOF(id))};
+  act.back=()=>{sfx.pop();upFrom(id)};
   act.sound=()=>{say(G.text);demo()};
   G.ask=(t,quiet)=>{G.text=t;pr.textContent=t;if(!quiet)say(t);idle()};
   G.later=(f,ms)=>{const t=setTimeout(()=>{T.delete(t);if(G.on)f()},ms);T.add(t);return t};
@@ -1776,7 +1779,7 @@ function mk(id,right=''){
   G.scene=(bg,lay)=>{G.bg=bg;G.layout=lay;G.p=null;fit()};
   // крок рахується один раз, навіть якщо екран повернули й дію повторили до переходу
   G.next=(f,ms)=>{if(G.pend)return;G.pend=true;G.later(()=>G.quiet(()=>{G.pend=false;f()}),ms)};
-  G.win=(t,ms=700)=>{if(G.done)return;G.help=null;G.done=true;G.later(()=>G.quiet(()=>celebrate(t,()=>go(id,state.arg),()=>go('cat',CATOF(id)))),ms)};
+  G.win=(t,ms=700)=>{if(G.done)return;G.help=null;G.done=true;G.later(()=>G.quiet(()=>celebrate(t,()=>go(id,nextScen(id,state.arg)),()=>upFrom(id))),ms)};
   const fit=()=>{const w=stage.clientWidth,h=stage.clientHeight;if(!w||!h||!G.layout)return;const p=w/h<1;if(p===G.p)return;G.p=p;G.W=p?800:1200;G.H=p?1000:750;svg.setAttribute('viewBox',`0 0 ${G.W} ${G.H}`);bgEl.innerHTML=ink(G.bg(p));G.layout(p)};
   const pt=e=>{const m=svg.getScreenCTM().inverse(),q=new DOMPoint(e.clientX,e.clientY).matrixTransform(m);return{x:q.x,y:q.y}};
   // рука показує, що робити, коли дитина зупинилась
@@ -1903,7 +1906,7 @@ const numT=(n,sz,c,st=c)=>`<text text-anchor="middle" y="${f1(sz*.35)}" font-siz
 VIEWS.numbers=()=>{
   const LV=[3,5,10];let N=store.get('emma-num',5);if(!LV.includes(N))N=5;
   const G=mk('numbers',LV.map(n=>`<button class="btn lv ${n===N?'on':''}" data-a="lv" data-n="${n}" aria-label="До ${n}">${n}</button>`).join(''));
-  act.lv=b=>{store.set('emma-num',+b.dataset.n);sfx.pop();go('numbers')};
+  act.lv=b=>{store.set('emma-num',+b.dataset.n);sfx.pop();go('numbers',state.arg)};
   const cells=shuffle([...Array(N===10?24:N===5?12:6).keys()]).slice(0,N);let cur=1;
   const build=p=>{
     G.clear();const [cl,rw]=N===10?(p?[4,6]:[6,4]):N===5?(p?[3,4]:[4,3]):(p?[2,3]:[3,2]);
@@ -1965,13 +1968,13 @@ const ABC=[
 VIEWS.letters=()=>{
   const done=new Set(store.get('emma-abc',[]));
   app.innerHTML=bar(B('back',IC.back,'Інші ігри'),'<h1>Літери</h1>','<span class="sp"></span>')+`<div class="grid abc">${ABC.map((l,i)=>`<button class="pick lt" data-a="l" data-i="${i}" aria-label="Літера ${l[0]}"><b style="color:${PAL[[0,1,3,5,6,7,8][i%7]]}">${l[0]}</b><svg viewBox="-6 -6 112 112">${itemG(l[1])}</svg>${done.has(l[0])?`<span class="dn">${IC.on}</span>`:''}</button>`).join('')}</div>`;
-  act.back=()=>{sfx.pop();go('cat','learn')};
+  act.back=()=>{sfx.pop();upFrom('letters')};
   act.l=b=>{sfx.pop();go('trace',+b.dataset.i)};
 };
 VIEWS.trace=i=>{
   const Lt=ABC[i];if(!Lt)return go('letters');
   const [ch,art,word,st]=Lt,G=mk('trace'),col=['#8E5CF7','#F0384B','#2D9E4A','#3A86FF','#FF7A1A'][i%5];let k=0,t=0,fin=false;
-  act.back=()=>{sfx.pop();go('letters')};
+  act.back=()=>{sfx.pop();go('letters','base')};
   const word1=ch==='Ь'?'М’який знак. Вогонь!':ch==='И'?'Літера И. Кит!':`Літера ${ch}. ${cap(word)}!`;
   const build=p=>{
     G.clear();const S=p?5.6:5.4,X=p?400-50*S:360-50*S,Y=p?298:52,W=20;
@@ -2293,6 +2296,29 @@ VIEWS.cat=k=>{
   app.innerHTML=bar(B('home',IC.home,'Додому'),`<h1>${c.n}</h1>`,'<span class="sp"></span>')+`<div class="home"><div class="tiles c${c.g.length}">${c.g.map(id=>tileBtn(GAMES[id].n,GAMES[id].c,GAMES[id].svg,'g',id)).join('')}</div></div>`;
   act.g=b=>{sfx.pop();go(b.dataset.v)};
 };
+/* ---------- сценарії: у кожної тематичної гри — екран вибору картинками ---------- */
+const more=(g,...a)=>(SCEN[g]??=[]).push(...a);
+const many=id=>(SCEN[id]||[]).length>1;
+function upFrom(id){many(id)&&state.arg!=null?go(id):go('cat',CATOF(id))}
+const nextScen=(id,a)=>{const L=SCEN[id];if(!L||a==null)return a;const i=L.findIndex(q=>q.id===a);return i<0?a:L[(i+1)%L.length].id};
+const V0={...VIEWS};
+more('teeth',{id:'base',n:'Мікроби',c:GAMES.teeth.c,svg:GAMES.teeth.svg,run:()=>V0.teeth()});
+more('doctor',{id:'base',n:'Подряпина',c:GAMES.doctor.c,svg:GAMES.doctor.svg,run:()=>{store.set('emma-doc',0);V0.doctor()}},
+  {id:'cold',n:'Застуда',c:'#BFE3FF',svg:tile(tg(100,92,1.25,tHero('bear',{outfit:'pajama'})+hotC(13))),run:()=>{store.set('emma-doc',1);V0.doctor()}});
+more('party',{id:'base',n:'Пригощання',c:GAMES.party.c,svg:GAMES.party.svg,run:()=>V0.party()});
+more('aqua',{id:'base',n:'Акваріум',c:GAMES.aqua.c,svg:GAMES.aqua.svg,run:()=>V0.aqua()});
+more('letters',{id:'base',n:'Веди кульку',c:GAMES.letters.c,svg:GAMES.letters.svg,run:()=>V0.letters()});
+more('numbers',{id:'base',n:'По порядку',c:GAMES.numbers.c,svg:GAMES.numbers.svg,run:()=>V0.numbers()});
+more('sort',{id:'base',n:'Однакові',c:GAMES.sort.c,svg:GAMES.sort.svg,run:()=>V0.sort()});
+more('cars',{id:'base',n:'Дороги',c:GAMES.cars.c,svg:GAMES.cars.svg,run:()=>V0.cars()});
+/*ZBIRKA*//*KINETS-ZBIRKY*/
+Object.keys(SCEN).forEach(id=>{VIEWS[id]=a=>{
+  const L=SCEN[id],q=L.find(z=>z.id===a)||(L.length<2?L[0]:null);if(q){state.arg=q.id;return q.run()}
+  state.arg=undefined;
+  app.innerHTML=bar(B('back',IC.back,'Інші ігри'),`<h1>${GAMES[id].n}</h1>`,'<span class="sp"></span>')+`<div class="home scn"><div class="tiles sc">${L.map(z=>tileBtn(z.n,z.c,typeof z.svg==='function'?z.svg():z.svg,'s',z.id)).join('')}</div></div>`;
+  act.back=()=>{sfx.pop();go('cat',CATOF(id))};
+  act.s=b=>{sfx.pop();go(id,b.dataset.v)};
+}});
 /* ===== кінець «ІГРИ v3» ===== */
 
 /* ---------- старт; стан переживає оновлення сторінки ---------- */
