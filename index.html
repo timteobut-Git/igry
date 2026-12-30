@@ -863,20 +863,21 @@ VIEWS.colorImg=id=>{
   const fit=()=>{const s=Math.floor(Math.min(paper.clientWidth,paper.clientHeight));if(s)cbox.style.width=cbox.style.height=s+'px'};
   const ro=new ResizeObserver(fit);ro.observe(paper);fit();
   // стіни = темні лінії контуру
-  const readWalls=()=>{const t=document.createElement('canvas');t.width=t.height=N;const tx=t.getContext('2d');tx.fillStyle='#fff';tx.fillRect(0,0,N,N);tx.drawImage(li,0,0,N,N);try{const d=tx.getImageData(0,0,N,N).data;wall=new Uint8Array(N*N);for(let i=0;i<N*N;i++)wall[i]=d[i*4]<160?1:0}catch(e){wall=null}};
+  const readWalls=()=>{const t=document.createElement('canvas');t.width=t.height=N;const tx=t.getContext('2d');tx.fillStyle='#fff';tx.fillRect(0,0,N,N);tx.drawImage(li,0,0,N,N);try{const d=tx.getImageData(0,0,N,N).data;wall=new Uint8Array(N*N);for(let i=0;i<N*N;i++)wall[i]=d[i*4]<160?1:0;specks()}catch(e){wall=null}};
+  // цятки між лініями, менші за 40 пікселів, окремо не залити: 2 = «зафарбувати разом із сусідом»
+  const specks=()=>{const seen=new Uint8Array(N*N);for(let i=0;i<N*N;i++){if(wall[i]||seen[i])continue;const st=[i],all=[];seen[i]=1;while(st.length){const k=st.pop();if(all.length<40)all.push(k);else all.big=1;const X=k%N;for(const j of [X>0?k-1:-1,X<N-1?k+1:-1,k-N,k+N])if(j>=0&&j<N*N&&!seen[j]&&!wall[j]){seen[j]=1;st.push(j)}}if(!all.big&&all.length<40)for(const k of all)wall[k]=2}};
   if(li.complete&&li.naturalWidth)readWalls();else li.onload=readWalls;
   const save=()=>{hist.push(x.getImageData(0,0,N,N));if(hist.length>8)hist.shift()};
   const hex=c=>[parseInt(c.slice(1,3),16),parseInt(c.slice(3,5),16),parseInt(c.slice(5,7),16)];
   function flood(px,py){
     if(!wall)return false;let s=py*N+px;
-    if(wall[s]){let best=-1;for(let r=1;r<8&&best<0;r++)for(let dy=-r;dy<=r&&best<0;dy++)for(let dx=-r;dx<=r;dx++){const X=px+dx,Y=py+dy;if(X>=0&&Y>=0&&X<N&&Y<N&&!wall[Y*N+X]){best=Y*N+X;break}}if(best<0)return false;s=best}
+    if(wall[s]){let best=-1,bd=1e9;for(let dy=-12;dy<=12;dy++)for(let dx=-12;dx<=12;dx++){const X=px+dx,Y=py+dy,q=dx*dx+dy*dy;if(q<bd&&X>=0&&Y>=0&&X<N&&Y<N&&!wall[Y*N+X]){bd=q;best=Y*N+X}}if(best<0)return false;s=best}   // палець на лінії — найближча деталь
     const seen=new Uint8Array(N*N),st=[s],edge=[];seen[s]=1;const img=x.getImageData(0,0,N,N),d=img.data,[R,G,Bc]=hex(cur);
     const paint=i=>{const k=i*4;d[k]=R;d[k+1]=G;d[k+2]=Bc;d[k+3]=255};
     while(st.length){const i=st.pop();paint(i);const X=i%N,Y=(i/N)|0;
       for(const j of [X>0?i-1:-1,X<N-1?i+1:-1,Y>0?i-N:-1,Y<N-1?i+N:-1]){if(j<0||seen[j])continue;seen[j]=1;if(wall[j])edge.push(j);else st.push(j)}}
-    // підфарбувати під лінією на 2 пікселі, щоб не лишалось білих щілин
-    for(let pass=0;pass<2;pass++){const nx=[];for(const i of edge){paint(i);const X=i%N,Y=(i/N)|0;for(const j of [X>0?i-1:-1,X<N-1?i+1:-1,Y>0?i-N:-1,Y<N-1?i+N:-1])if(j>=0&&!seen[j]&&wall[j]){seen[j]=1;nx.push(j)}}edge.length=0;for(const j of nx)edge.push(j)}
-    for(const i of edge)paint(i);
+    // підфарбувати під лінією на 3 пікселі, а цятки (2) — цілком, щоб не лишалось білих щілин
+    let ring=edge;for(let pass=0;pass<3;pass++){const nx=[],sp=[];const add=i=>{paint(i);const X=i%N,Y=(i/N)|0;for(const j of [X>0?i-1:-1,X<N-1?i+1:-1,Y>0?i-N:-1,Y<N-1?i+N:-1])if(j>=0&&!seen[j]&&wall[j]){seen[j]=1;(wall[j]===2?sp:nx).push(j)}};for(const i of ring)add(i);while(sp.length)add(sp.pop());ring=nx}
     x.putImageData(img,0,0);return true}
   const pos=e=>{const r=cc.getBoundingClientRect();return{x:Math.max(0,Math.min(N-1,Math.round((e.clientX-r.left)*N/r.width))),y:Math.max(0,Math.min(N-1,Math.round((e.clientY-r.top)*N/r.height)))}};
   const seg=(a,b,e)=>{const base=N*(tool==='eraser'?.07:.035),w=e.pointerType==='pen'&&e.pressure>0?base*(.4+e.pressure):base;x.globalCompositeOperation=tool==='eraser'?'destination-out':'source-over';x.strokeStyle=cur;x.lineWidth=w;x.lineCap='round';x.lineJoin='round';x.beginPath();x.moveTo(a.x,a.y);x.lineTo(b.x,b.y);x.stroke();x.globalCompositeOperation='source-over'};
