@@ -65,10 +65,12 @@ more('sort',{id:'food',n:'Хто що їсть',c:'#FFE3A8',svg:()=>tile(tg(74,8
   const deal=()=>{S.v=all.splice(0,3);S.x=S.r?all[0][1]:null;S.ord=shuffle(S.r?[0,1,2,3]:[0,1,2]);if(!S.r)S.ord=mix3();S.put=[0,0,0]};deal();
   const build=p=>{G.clear();
     if(S.step){const id=S.v[S.who][0],X=p?400:600,Y=p?430:350,s=p?4.3:4,n=G.add(cenS(id)).put(X,Y,s);n.el.style.pointerEvents='none';
+      const HS=[0,1,2,3,4].map(j=>{const n=G.add(`<path d="${heartP(0,0,2.4)}" fill="#fff" fill-opacity=".75" stroke="#C9A2B4" stroke-width="3" stroke-dasharray="7 6"/><path class="hf" d="${heartP(0,0,2.4)}" fill="#FF5F8F" ${stk(3)}/>`).put(X+(j-2)*96,Y+s*50+(p?66:56),1.9);n.el.style.pointerEvents='none';return n}),
+        meter=()=>HS.forEach((n,j)=>n.el.querySelector('.hf').style.display=S.rub*5>j+.99?'':'none');meter();   // п'ять сердечок: видно, скільки ще погладити
       const h=G.add(HANDP).put(p?610:960,p?830:560,1.7);
-      G.tool={n:h,move:(q,d)=>{if(S.rub>=1||Math.abs(q.x-X)>s*46||Math.abs(q.y-Y)>s*50)return;const a=Math.floor(S.rub*5);S.rub+=d/1500;if(Math.floor(S.rub*5)>a){hearts(G,X+rnd(-90,90),Y-90);tone(520+S.rub*260,.12,'sine',.08);n.play('yes')}
+      G.tool={n:h,move:(q,d)=>{if(S.rub>=1||Math.abs(q.x-X)>s*46||Math.abs(q.y-Y)>s*50)return;const a=Math.floor(S.rub*5);S.rub+=d/1500;if(S.rub>.72)S.rub=1;if(Math.floor(S.rub*5)>a){meter();hearts(G,X+rnd(-90,90),Y-90);tone(520+S.rub*260,.12,'sine',.08);n.play('yes')}
         if(S.rub>=1){G.lock(h);h.fly(h.home,400);G.help=null;say(pick(['Ах, як приємно!','Дякую, Еммо!']));G.win('Усі наїлися!',1900)}}};
-      G.help=()=>S.rub>=1?null:{x:X-70,y:Y+40,x2:X+70,y2:Y+40,rub:1};return}
+      G.todo=()=>S.rub>=1?[]:[{x:X,y:Y,r:s*42,v:1-S.rub}];G.help=()=>S.rub>=1?null:{x:X-70,y:Y+40,x2:X+70,y2:Y+40,rub:1};return}
     const A=row(p,300,330,2.35,2.1),F=S.r?(p?[110,300,500,690].map((x,i)=>[x,810+(i&1)*36,1.36]):[240,480,720,960].map(x=>[x,630,1.4])):row(p,630,820,1.45,1.45),fd=i=>`<ellipse cx="4" cy="44" rx="44" ry="8" fill="#2b1f4a" fill-opacity=".18"/>`+FOOD[i<3?S.v[i][1]:S.x];
     A.forEach(([x,y])=>G.add(PLATE).put(x,y+(p?150:158),1.5).el.style.pointerEvents='none');
     const ts=match(G,S,{T:A,P:F,r:p?200:235,eat:1,t:i=>cenS(S.v[i][0]),p:fd,at:i=>[A[i][0],A[i][1]+(p?122:130),.95],hi:i=>say(i<3?voice(S.v[i][0]):'Ням-ням!'),tap:()=>say('Ням-ням!'),no:()=>say('Я це не їм.'),yes:()=>say(pick(['Ням-ням!','Смачно!','Ммм, смакота!'])),

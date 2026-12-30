@@ -33,7 +33,7 @@ const G0=n=>n.el.classList.add('go');
 /* ---- Автомийка ---- */
 const MUD='M-13 -3 Q-19 -8 -14 -11 Q-9 -13 -7 -8 Q-3 -9 -2 -14 Q1 -19 4 -14 Q4 -8 8 -8 Q14 -13 16 -8 Q17 -4 12 -1 Q13 4 17 7 Q18 12 13 11 Q8 7 5 9 Q5 15 1 17 Q-4 16 -3 10 Q-8 8 -12 10 Q-17 9 -14 5 Q-10 2 -13 -3Z';
 const mud=`<path d="${MUD}" fill="#7A5133" stroke="#5C3B23" stroke-width=".9"/><path d="M-9 -3 Q-6 -6 -1 -5 Q4 -7 8 -4 Q3 -2 -1 -2 Q-6 0 -9 -3Z" fill="#A67B55"/><path d="M-8 5 Q0 9 9 4 Q6 8 1 8 Q-5 8 -8 5Z" fill="#5C3B23" fill-opacity=".5"/><circle cx="19" cy="-1" r="2.2" fill="#7A5133"/><circle cx="-18" cy="0" r="1.8" fill="#7A5133"/>`;
-const foam=`${[[-11,-5,8],[0,-10,9],[11,-4,8],[-7,6,8.5],[6,7,9],[0,-1,9]].map(([x,y,r])=>`<circle cx="${x}" cy="${y}" r="${r}" fill="#F6FCFF" stroke="#A9CFE4" stroke-width=".9"/><ellipse cx="${x-r*.35}" cy="${y-r*.4}" rx="${f1(r*.26)}" ry="${f1(r*.16)}" fill="#fff"/><path d="M${f1(x-r*.7)} ${f1(y+r*.35)} Q${x} ${f1(y+r*1.05)} ${f1(x+r*.75)} ${f1(y+r*.25)} Q${x} ${f1(y+r*.7)} ${f1(x-r*.7)} ${f1(y+r*.35)}Z" fill="#8FBEDB" fill-opacity=".45"/>`).join('')}`;
+const foam=`${[[-11,-5,8],[0,-10,9],[11,-4,8],[-7,6,8.5],[6,7,9],[0,-1,9]].map(([x,y,r])=>`<g class="bb"><circle cx="${x}" cy="${y}" r="${r}" fill="#F6FCFF" stroke="#A9CFE4" stroke-width=".9"/><ellipse cx="${x-r*.35}" cy="${y-r*.4}" rx="${f1(r*.26)}" ry="${f1(r*.16)}" fill="#fff"/><path d="M${f1(x-r*.7)} ${f1(y+r*.35)} Q${x} ${f1(y+r*1.05)} ${f1(x+r*.75)} ${f1(y+r*.25)} Q${x} ${f1(y+r*.7)} ${f1(x-r*.7)} ${f1(y+r*.35)}Z" fill="#8FBEDB" fill-opacity=".45"/></g>`).join('')}`;
 const SPONGE=`${cast('<rect x="-74" y="-46" width="148" height="92" rx="24"/>',6,12,.22)}<g ${stk(5)}><rect x="-74" y="-46" width="148" height="92" rx="24" fill="#FFD23F"/></g>${shd('M-70 14 Q0 30 70 14 V24 Q70 42 50 42 H-50 Q-70 42 -70 24Z',.12)}${[[-46,-18,9],[-14,6,7],[20,-20,10],[48,8,8],[-40,20,6],[6,28,6],[52,-26,5]].map(([x,y,r])=>`<ellipse cx="${x}" cy="${y}" rx="${r}" ry="${f1(r*.75)}" fill="#D99E17"/>`).join('')}${[[-60,40,17],[-30,50,20],[4,46,18],[36,52,20],[62,40,15]].map(([x,y,r])=>`<circle cx="${x}" cy="${y}" r="${r}" fill="#F6FCFF" stroke="#A9CFE4" stroke-width="2.5"/>`).join('')}`;
 const STK=[`<path d="${starP(0,0,46)}" fill="#FFD23F" ${stk(4)}/>${E(-9,-2,1.1)}${E(9,-2,1.1)}${L('M-7 10 Q0 16 7 10',2.5)}`,`<path d="${heartP(0,4,3.8)}" fill="#FF6B9A" ${stk(4)}/>${shine(-16,-14,9,6,-30)}`,`<g ${stk(3)}>${[0,72,144,216,288].map(a=>`<circle cx="${f1(24*Math.sin(a*Math.PI/180))}" cy="${f1(-24*Math.cos(a*Math.PI/180))}" r="17" fill="#C77DFF"/>`).join('')}<circle r="14" fill="#FFD23F"/></g>`];
 const washBg=p=>{const fy=p?760:600;return full('#A6DDF0')+`<g fill="#BDE8F6">${[...Array(120)].map((_,i)=>`<rect x="${-640+(i%20)*125}" y="${-330+Math.floor(i/20)*125+(p?0:-60)}" width="113" height="113" rx="10"/>`).join('')}</g><path d="M-900 -900 H620 L120 ${fy} H-900Z" fill="#fff" fill-opacity=".13"/><rect x="-3000" y="${fy-120}" width="7200" height="46" fill="#3FA9D6"/><rect x="-3000" y="${fy-74}" width="7200" height="10" fill="#2b1f4a" fill-opacity=".12"/><path d="${[...Array(40)].map((_,i)=>`M${-640+i*64} ${fy-97} q16 -16 32 0 t32 0`).join(' ')}" fill="none" stroke="#fff" stroke-width="6" stroke-opacity=".8"/>`
@@ -46,14 +46,14 @@ more('cars',{id:'wash',n:'Автомийка',c:'#9FE0F2',svg:()=>tile(tg(100,11
   const build=p=>{
     G.clear();const cx=p?400:600,cy=p?560:405,k=p?4:4.3;
     const c=G.add(carOf(ty,col)+PT.map(([x,y],i)=>`<g transform="translate(${x} ${y}) rotate(${i*47}) scale(${1+i%3*.14})"><g class="m${i}">${mud}</g><g class="f${i}">${foam}</g></g>`).join('')+'<g class="stk"></g>').put(cx,cy,k);
-    const upd=()=>PT.forEach((_,i)=>{for(const [q,v] of [['.m'+i,S.m[i]],['.f'+i,S.f[i]]]){const e=c.el.querySelector(q).style;e.opacity=v;e.display=v>0?'':'none'}});upd();
+    const upd=()=>PT.forEach((_,i)=>{c.el.querySelector('.m'+i).style.display=S.m[i]>0?'':'none';const b=c.el.querySelectorAll(`.f${i} .bb`),m=Math.ceil(S.f[i]*b.length-.01);b.forEach((e,j)=>e.style.display=j<m?'':'none')});upd();   // видно, скільки зроблено: бульки по одній, бруд — цілий, доки не домито
     const stick=()=>c.el.querySelector('.stk').innerHTML=S.st.map((q,i)=>q?`<g transform="translate(${q[0]} ${q[1]}) scale(.32)">${ink(STK[i])}</g>`:'').join('');stick();
-    const W=i=>[cx+PT[i][0]*k,cy+PT[i][1]*k],R=(q,i)=>{const [x,y]=W(i);return Math.hypot(q.x-x,q.y-y)<98};
+    const W=i=>[cx+PT[i][0]*k,cy+PT[i][1]*k],R=(q,i)=>{const [x,y]=W(i);return Math.hypot(q.x-x,q.y-y)<112};
     if(S.step<2){
       const a=S.step===0,A=a?S.m:S.f,t=G.add(a?SPONGE:SHOWER).put(p?400:930,p?930:140,a?1:1.05);
-      G.tool={n:t,move:(q,d)=>{let hit=0;PT.forEach((_,i)=>{if(A[i]>0&&R(q,i)){hit=1;A[i]=Math.max(0,A[i]-d/210);if(a)S.f[i]=Math.min(1,1-A[i]);if(A[i]<.12){A[i]=0;if(a)S.f[i]=1;tone(620+i*60,.16,'triangle',.14);G.star(...W(i),7)}upd()}});
+      G.tool={n:t,move:(q,d)=>{let hit=0;PT.forEach((_,i)=>{if(A[i]>0&&R(q,i)){hit=1;A[i]=Math.max(0,A[i]-d/210);if(a)S.f[i]=Math.min(1,1-A[i]);if(A[i]<.3){A[i]=0;if(a)S.f[i]=1;tone(620+i*60,.16,'triangle',.14);G.star(...W(i),7)}upd()}});
         if(hit)rubS(a?3000:1100,.08);if(!A.some(Boolean)){G.tool=null;t.fly(t.home,400);say(pick(['Молодець!','Чудово!','Супер!']));c.play('yes');G.next(next,900)}}};
-      G.help=()=>{const i=A.findIndex(v=>v>0);if(i<0)return null;const [x,y]=W(i);return{x:x-50,y,x2:x+50,y2:y,rub:1}};
+      G.todo=()=>PT.map((_,i)=>({x:W(i)[0],y:W(i)[1],r:66,v:A[i]})).filter(t=>t.v>0);G.help=()=>{const i=A.findIndex(v=>v>0);if(i<0)return null;const [x,y]=W(i);return{x:x-50,y,x2:x+50,y2:y,rub:1}};
     }else if(S.step===2){
       const X=i=>p?160+i*240:360+i*240,Y=p?890:665,ns=STK.map((h,i)=>{if(S.st[i])return null;const n=G.add(`<ellipse class="k" cx="5" cy="50" rx="46" ry="9" fill="#2b1f4a" fill-opacity=".2"/>${h}`).put(X(i),Y,p?1.45:1.4);
         const put=(x,y)=>{S.st[i]=[f1((x-cx)/k),f1((y-cy)/k)];n.del();stick();sfx.snap();G.star(x,y,14);c.play('wig');if(S.st.every(Boolean)){yep();G.next(next,900)}};
@@ -100,9 +100,9 @@ more('cars',{id:'rescue',n:'На допомогу',c:'#FFC2A8',svg:()=>tile(tg(5
       if(k==='fire'){
         const F=FP.map(([x,y])=>[px+x*ps,py+20+y*ps]),fs=F.map(([x,y],i)=>S.fl[i]>0?G.add(`<g class="flick">${cen('x_flame',1.5)}</g>`).put(x,y,p?1:.95):null);
         const t=G.add(`${DROPS}<g transform="translate(0 -6)" ${stk(6)}><path d="M16 -10 Q70 -20 130 40 Q160 74 220 70" fill="none" stroke-width="34"/><path d="M16 -10 Q70 -20 130 40 Q160 74 220 70" fill="none" stroke="#F2A516" stroke-width="24"/><path d="M-34 -30 H34 L26 6 H-26Z" fill="#C9D3E0"/><rect x="-42" y="0" width="84" height="16" rx="8" fill="#E8394A"/></g>`).put(p?400:640,p?780:610,1.05);
-        G.tool={n:t,move:(q,d)=>{let hit=0;fs.forEach((f,i)=>{if(f&&S.fl[i]>0&&Math.hypot(q.x-F[i][0],q.y+20-F[i][1])<120){hit=1;S.fl[i]=Math.max(0,S.fl[i]-d/240);f.s=(p?1:.95)*(.35+.65*S.fl[i]);f.draw();if(S.fl[i]<.12){S.fl[i]=0;f.del();sfx.snap();G.star(...F[i],10)}}});if(hit)rubS(1100,.1);
+        G.tool={n:t,move:(q,d)=>{let hit=0;fs.forEach((f,i)=>{if(f&&S.fl[i]>0&&Math.hypot(q.x-F[i][0],q.y+20-F[i][1])<120){hit=1;S.fl[i]=Math.max(0,S.fl[i]-d/240);f.s=(p?1:.95)*(.35+.65*S.fl[i]);f.draw();if(S.fl[i]<.3){S.fl[i]=0;f.del();sfx.snap();G.star(...F[i],10)}}});if(hit)rubS(1100,.1);
           if(!S.fl.some(Boolean)){G.tool=null;t.fly(t.home,300);n.play('yes');say('Мяу! Дякую!');leave()}}};
-        G.help=()=>{const i=S.fl.findIndex(z=>z>0);return i<0?null:{x:F[i][0]-45,y:F[i][1],x2:F[i][0]+45,y2:F[i][1],rub:1}};
+        G.todo=()=>F.map(([x,y],i)=>({x,y,r:78,v:S.fl[i]})).filter(t=>t.v>0);G.help=()=>{const i=S.fl.findIndex(z=>z>0);return i<0?null:{x:F[i][0]-45,y:F[i][1],x2:F[i][0]+45,y2:F[i][1],rub:1}};
       }else{
         G.drag(n,{lift:1.05,tap:()=>n.play('wig'),drop:()=>{if(Math.abs(n.x-VX)>120*VS||Math.abs(n.y-VY)>110*VS)return false;
           S.in=true;G.lock(n);v.el.after(n.el);n.fly({x:seat[0],y:seat[1],s:seat[2]},420,()=>{sfx.ding();G.star(seat[0],seat[1],16);v.play('yes');n.del()});say(pick(['Дякую!','Дякую, Еммо!','Ура!']));leave();return true}});
@@ -135,7 +135,7 @@ more('cars',{id:'repair',n:'Ремонт',c:'#FFD79A',svg:()=>tile(tg(96,120,1.1
       const ns=S.nuts.map((v,i)=>{const n=G.add(nut(v)).put(...N(i),p?1.05:1);if(!v)G.tap(n,()=>{if(S.nuts[i])return;S.nuts[i]=1;G.lock(n);const [x,y]=N(i);ws.fly({x,y,r:-40},180,()=>{[0,.12,.24].forEach((t,j)=>tone(300+j*70,.07,'square',.05,t));ws.fly({r:50},300,()=>{ws.fly(ws.home,350)});n.fly({r:180},300,()=>{n.in.innerHTML=ink(nut(1));G.star(x,y,8);sfx.snap()})});
         if(S.nuts.every(Boolean)){G.later(yep,650);G.next(next,1500)}});return n});
       root2(ws);ws.put(...rest);ws.el.style.pointerEvents='none';
-      G.help=()=>{const i=S.nuts.indexOf(0);return i<0?null:{x:ns[i].x,y:ns[i].y}};return}
+      G.todo=()=>ns.map((n,i)=>n&&!S.nuts[i]&&{x:n.x,y:n.y,r:60,v:1}).filter(Boolean);G.help=()=>{const i=S.nuts.indexOf(0);return i<0?null:{x:ns[i].x,y:ns[i].y}};return}
     // підйомник під машинкою
     G.add(`${cast('<rect x="-330" y="0" width="660" height="30" rx="10"/>',6,14,.2)}<rect x="-330" y="0" width="660" height="30" rx="10" fill="#E8394A" ${stk(5)}/><path d="M-260 30 L-120 96 M-120 30 L-260 96 M120 30 L260 96 M260 30 L120 96" stroke="#7C8798" stroke-width="16" stroke-linecap="round"/><rect x="-290" y="92" width="580" height="20" rx="8" fill="#8C96A8" ${stk(4)}/>${lit('M-320 5 H320 V11 H-320Z',.4)}`).put(cx,cy+45*k-2,p?1.05:1);
     const c=G.add(veh(S.step?src:bare,0)+(S.lamp?`<g class="lm"><path d="M${lx-86} ${ly-50-6} L${lx-140} ${ly-78} V${ly-18} L${lx-86} ${ly-50+6}Z" fill="#FFF3B0" fill-opacity=".6"/><ellipse cx="${lx-80}" cy="${ly-50}" rx="${lw+1.5}" ry="${lh+1.5}" fill="#FFE45C" ${stk(2)}/></g>`:`<g><ellipse cx="${lx-80}" cy="${ly-50}" rx="${lw+1}" ry="${lh+1}" fill="#5B6472" ${stk(2)}/><path d="M${lx-83} ${ly-54} l3 4 l-3 2 l4 4" stroke="#fff" stroke-width="1.2" fill="none"/></g>`)).put(cx,cy,k);
@@ -223,7 +223,7 @@ more('cars',{id:'garage',n:'Гараж',c:'#C9C4F4',svg:()=>tile(`${wall(20,58,1
       if(S.put.every(Boolean)&&!S.shut[i])G.tap(n,()=>{if(S.shut[i])return;S.shut[i]=1;G.lock(n);[...sh.el.querySelectorAll('.sl')].forEach((e,j)=>G.later(()=>{e.style.display='';tone(240-j*14,.06,'square',.04)},j*80));
         if(S.shut.every(Boolean)){yep();if(S.r)G.win('Усі машинки вдома!',1500);else G.next(next,1500)}});
       return n});
-    if(S.put.every(Boolean)){G.help=()=>{const i=S.shut.indexOf(0);return i<0?null:{x:X(i),y:gy-90}};return}
+    if(S.put.every(Boolean)){G.todo=()=>S.shut.map((z,i)=>({x:X(i),y:gy-90,r:100,v:z?0:1})).filter(t=>t.v);G.help=()=>{const i=S.shut.indexOf(0);return i<0?null:{x:X(i),y:gy-90}};return}
     const ns=[];ord.forEach((i,j)=>{if(S.put[i])return;const n=ns[i]=G.add(body(V[i])).put(X(j),Y,vs);
       G.drag(n,{lift:1.05,tap:()=>honk(),drop:()=>{if(n.y>gy+30)return false;const t=[0,1,2].reduce((b,z)=>Math.abs(X(z)-n.x)<Math.abs(X(b)-n.x)?z:b,0);
         if(t!==i){gs[t].play('wig');say('Шукай далі!');return false}
@@ -302,7 +302,8 @@ more('cars',{id:'road',n:'Доріжка',c:'#B9E6A2',svg:()=>tile(`${pathS('M17
         if(bd<150&&bt>S.t){S.t=bt;rubS(420,.05);pos();G0(car);G.later(()=>0,1);ST.forEach((t,i)=>{if(!S.got[i]&&S.t>=t-.02){S.got[i]=1;tone(784+i*90,.2,'triangle',.18);G.star(...P(t),10);st[i]&&st[i].fly({s:.05},250,()=>st[i].del())}});
           if(S.t>=end-6/len){S.t=end;G.tool=null;car.el.classList.remove('go');if(S.step===1){honk();b.play('wig');to(2,500)}else{honk();S.end=1;to(4,500)}}}};
       const w=G.add('').put(-2000,-2000);G.tool={n:w,move:mv};w.fly=()=>{hold=false;car.el.classList.remove('go');return w};
-      G.help=()=>{if(S.t>=end)return null;const z=[...Array(26)].map((_,j)=>{const a=P(S.t+(end-S.t)*j/25);return[a[0],a[1]-22]});return{x:z[0][0],y:z[0][1],path:z}};
+      const s0=S.step===1?0:GOB-110/len,auto=()=>{if(S.t>=end||car.gone)return;const a=P(Math.min(end,S.t+9/len));hold=true;mv({x:a[0],y:a[1]-22});G.later(auto,30)};
+      G.todo=()=>S.t>=end?[]:[{x:car.x,y:car.y,r:92,v:.32+.6*(end-S.t)/(end-s0),fin:auto}];G.help=()=>{if(S.t>=end)return null;const z=[...Array(26)].map((_,j)=>{const a=P(S.t+(end-S.t)*j/25);return[a[0],a[1]-22]});return{x:z[0][0],y:z[0][1],path:z}};
     }else if(S.step===2){
       if(!S.clear)G.tap(b,()=>{if(S.clear)return;S.clear=true;G.lock(b);say(ART[blk].say||'Привіт!');sfx.boing();b.fly({x:SP[1][0],y:SP[1][1]-14},600);to(3,1100)});
       G.help=()=>S.clear?null:{x:b.x,y:b.y};

@@ -34,7 +34,7 @@ more('numbers',{id:'count',n:'Порахуй',c:'#BFE8B8',svg:()=>tile(tg(66,70,
       G.tap(n,()=>{if(S.c.includes(i)){n.play('wig');return}S.c.push(i);const v=S.c.length;say(cap(NUM[v])+'!');nte(v);n.play('yes');const b=mark(v);b.home.s=1;b.fly({s:1},260);G.star(x,y,8);
         if(v===S.n){G.help=null;G.next(()=>{S.ask=1;build(G.p);G.ask('Скільки їх?')},1300)}});return n});
     S.c.forEach((i,w)=>G.add(badge(w+1)).put(Q[i][0]+44,Q[i][1]-46,1).el.style.pointerEvents='none');
-    if(!S.ask){G.help=()=>{const i=S.pl.findIndex((_,j)=>!S.c.includes(j));return i<0?null:{x:Q[i][0],y:Q[i][1]}};return}
+    if(!S.ask){G.todo=()=>S.pl.map((_,j)=>({x:Q[j][0],y:Q[j][1],r:62,v:S.c.includes(j)?0:1})).filter(t=>t.v);G.help=()=>{const i=S.pl.findIndex((_,j)=>!S.c.includes(j));return i<0?null:{x:Q[i][0],y:Q[i][1]}};return}
     const cx=S.o.map((_,j)=>X+(j-(S.o.length-1)/2)*(p?230:240)),cy=p?840:640,cs=S.o.map((v,j)=>{const n=G.add(dcard(v)).put(cx[j],cy,p?1.35:1.18);G.tap(n,()=>{if(S.ok)return;if(v!==S.n){n.play('wig');sfx.boop();it.forEach((z,q)=>G.later(()=>z.play('yes'),q*160));say('Порахуй ще раз!');return}
       S.ok=1;G.help=null;sfx.ding();n.play('yes');G.star(cx[j],cy,16);say(`Це ${NUM[v]}.`);it.forEach((z,q)=>G.later(()=>{z.play('yes');z.fly({y:z.home.y-34},160,()=>z.back())},q*120));
       if(S.r===2)G.win('Ти вмієш рахувати!',1900);else G.next(()=>{S.r++;deal();build(G.p);G.ask('Порахуй! Натискай по одному!')},1900)});return n});
@@ -91,7 +91,8 @@ more('numbers',{id:'trace',n:'Обведи цифру',c:'#FFF0B0',svg:()=>tile(
     const w={n:G.add(''),move:z=>{if(S.fin)return;const b=pos(S.k,S.t);if(!hold&&Math.hypot(b[0]-z.x,b[1]-z.y)<120)hold=true;if(!hold)return;
       let bt=S.t,bd=1e9;for(let l=S.t;l<=Math.min(len[S.k],S.t+34);l++){const a=pos(S.k,l),d=Math.hypot(a[0]-z.x,a[1]-z.y);if(d<bd){bd=d;bt=l}}
       if(bd<135&&bt>S.t){S.t=bt;rubS(900,.03);if(S.t>=len[S.k]-5){next();return}draw()}}};w.n.put(-999,-999);G.tool=w;
-    G.help=()=>{if(S.fin)return null;const e=len[S.k],z=[...Array(15)].map((_,j)=>pos(S.k,S.t+(e-S.t)*j/14));return{x:z[0][0],y:z[0][1],path:z}};draw()};
+    const auto=()=>{const r=S.r,k=S.k,go=()=>{if(S.fin||S.r!==r||S.k!==k||ball.gone)return;hold=true;const q=pos(k,Math.min(len[k],S.t+5));w.move({x:q[0],y:q[1]});G.later(go,30)};go()};
+    G.todo=()=>S.fin?[]:[{x:pos(S.k,S.t)[0],y:pos(S.k,S.t)[1],r:62,v:st.length-S.k-S.t/len[S.k]*.9,fin:auto}];G.help=()=>{if(S.fin)return null;const e=len[S.k],z=[...Array(15)].map((_,j)=>pos(S.k,S.t+(e-S.t)*j/14));return{x:z[0][0],y:z[0][1],path:z}};draw()};
   ['pointerup','pointercancel'].forEach(e=>G.svg.addEventListener(e,()=>{hold=false}));
   G.scene(()=>full('#EAF4FF')+`<path d="M-900 -900 H600 L-100 1900 H-900Z" fill="#fff" fill-opacity=".5"/><g stroke="#C9DDF2" stroke-width="3.5">${[...Array(60)].map((_,j)=>`<path d="M${-900+j*50} -900 V1900 M-1500 ${-900+j*50} H2700"/>`).join('')}</g>`,build);
   G.later(()=>G.ask(`Проведи кульку! Це ${NUM[a0]}.`),350);
@@ -121,7 +122,7 @@ more('numbers',{id:'train',n:'Потяг',c:'#BFDDF8',svg:()=>tile(`<path d="M0 
     if(S.go){[lc,...ws].forEach(n=>n.show(false));return}
     G.tap(lc,()=>{if(S.go)return;S.go=1;G.help=null;say('Ту-ту! Поїхали!');ride();G.win('Потяг поїхав!',3300)});G.help=()=>S.go?null:{x:L[0],y:L[1]}};
   G.scene(p=>{const y=p?470:385,k=p?.74:1.08,r=y+76*k;return mead('tr',p?300:235)+`<path d="M-3000 ${r-14} H4200 L4200 ${r+34} H-3000Z" fill="#CDBFA8"/><g fill="#8A6A4E" stroke="#6B4F38" stroke-width="2.4">${[...Array(52)].map((_,i)=>`<rect x="${-740+i*52}" y="${r-6}" width="20" height="32" rx="4"/>`).join('')}</g><g stroke="#5D667C" stroke-width="8"><path d="M-3000 ${r+2} H4200 M-3000 ${r+19} H4200"/></g><g stroke="#C5CFDF" stroke-width="2.6"><path d="M-3000 ${r} H4200 M-3000 ${r+17} H4200"/></g>`+posy(p?[[40,640],[400,630],[760,645],[400,960]]:[[30,560],[600,550],[1170,560],[-220,560],[1420,560]])},build);
-  G.later(()=>G.ask('Причепи вагончики по порядку!'),350);
+  G.later(()=>G.ask('Причепи вагончики за порядком!'),350);
 }});
 
 /* ---- Де більше? ---- */
@@ -167,10 +168,10 @@ more('numbers',{id:'candles',n:'Свічки',c:'#FFD0E0',svg:()=>tile(tg(100,13
       G.help=()=>{const i=[0,1,2,3,4,5].find(z=>!S.on.includes(z)&&ns[z]);return S.on.length>=n?null:{x:ns[i].x,y:ns[i].y,x2:at(S.on.length)[0],y2:at(S.on.length)[1]}};return}
     if(S.step===1){const m=G.add(MATCH).put(p?640:960,p?870:560,1.35);G.tool={n:m,move:z=>{for(let j=0;j<n;j++){const t=tip(j);if(!S.lit[j]&&Math.hypot(t[0]-z.x,t[1]-z.y)<72){S.lit[j]=1;fl(j).style.display='';sfx.ding();nte(j+1);cs[j].play('yes')}}
         if(S.on.every((_,j)=>S.lit[j])&&!S.lt){S.lt=1;G.help=null;g.play('yes');say('Ура!');G.next(()=>{S.step=2;build(G.p);G.ask('А тепер задуй свічки!')},1400)}}};
-      G.help=()=>{const j=S.on.findIndex((_,z)=>!S.lit[z]);if(j<0)return null;const t=tip(j);return{x:t[0]-60,y:t[1]+10,x2:t[0]+20,y2:t[1]}};return}
+      G.todo=()=>S.on.map((_,z)=>({x:tip(z)[0],y:tip(z)[1],r:48,v:S.lit[z]?0:.9})).filter(t=>t.v);G.help=()=>{const j=S.on.findIndex((_,z)=>!S.lit[z]);if(j<0)return null;const t=tip(j);return{x:t[0]-60,y:t[1]+10,x2:t[0]+20,y2:t[1]}};return}
     cs.forEach((c,j)=>G.tap(c,()=>{if(S.out[j]||!S.lit[j])return;S.out[j]=1;noise(.35,1400,.07);fl(j).style.display='none';const t=tip(j);[0,1].forEach(q=>G.later(()=>{const s=G.add(`<circle r="13" fill="#fff" fill-opacity=".75" stroke="#C7D3E6" stroke-width="2"/>`).put(t[0],t[1],.5);s.el.style.pointerEvents='none';s.fly({x:t[0]+16-q*34,y:t[1]-90,s:1.4},700,()=>s.del())},q*130));
       if(S.on.every((_,z)=>S.out[z])){G.help=null;g.play('yes');sfx.fan?.();hearts(G,g.x,g.y-60);G.win('З днем народження!',1500)}}));
-    G.help=()=>{const j=S.on.findIndex((_,z)=>!S.out[z]);if(j<0)return null;const t=tip(j);return{x:t[0],y:t[1]+16}}};
+    G.todo=()=>S.on.map((_,z)=>({x:tip(z)[0],y:tip(z)[1]+10,r:50,v:S.out[z]?0:1})).filter(t=>t.v);G.help=()=>{const j=S.on.findIndex((_,z)=>!S.out[z]);if(j<0)return null;const t=tip(j);return{x:t[0],y:t[1]+16}}};
   G.scene(p=>room(p?500:400,'#CFE6B8','#C2DDA8')+`<path d="M-700 ${p?-20:70} ${[...Array(12)].map(()=>'q100 70 200 0').join(' ')}" fill="none" stroke="#fff" stroke-width="5"/><g ${stk(2.6)}>${[...Array(36)].map((_,i)=>{const x=-690+i*66,u=(((x+700)%200)+200)%200/200,y=(p?-20:70)+u*(1-u)*140;return `<path d="M${x} ${f1(y)} h44 l-22 46Z" fill="${['#FF7A8A','#FFD23F','#6CC4F0','#A8DD6B','#C79BF2'][i%5]}"/>`}).join('')}</g><rect x="-3000" y="${p?640:560}" width="7200" height="3000" fill="#fff"/>${shd(`M-3000 ${p?640:560} H4200 V${p?656:576} H-3000Z`,.12)}<g fill="#FF9CBB" fill-opacity=".4">${[...Array(18)].map((_,i)=>`<rect x="${-640+i*140}" y="${p?640:560}" width="70" height="3000"/>`).join('')}${[...Array(6)].map((_,i)=>`<rect x="-3000" y="${(p?700:620)+i*140}" width="7200" height="70"/>`).join('')}</g>`,build);
   G.later(()=>G.ask(`Постав свічки! Це ${NUM[n]}.`),350);
 }});

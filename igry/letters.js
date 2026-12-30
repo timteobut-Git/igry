@@ -80,7 +80,7 @@ more('letters',{id:'catch',n:'Злови літери',c:'#CDEFB6',svg:()=>tile(
         if(q.c!==c){if(performance.now()-S.t>1800){S.t=performance.now();say(`Це літера ${q.c}.`);sfx.boop()}n.play('wig');return}
         q.got=1;n.tw=0;n.el.querySelector('.wg').style.display='none';sfx.pop();G.star(n.x,n.y,12);const a=slot(got++);n.fly({x:a[0],y:a[1],s:.5,r:0},620,()=>{if(n.gone)return;n.del();G.add(ltr(c,80)).put(...a).el.style.pointerEvents='none';sfx.ding()});
         if(S.v.every(w=>w.got||w.c!==c)){G.help=null;G.lock(net);net.fly(net.home,400);yep();if(S.r)G.win('Усі літери спіймано!',1900);else G.next(()=>{S.r=1;deal();build(G.p);ask()},2000)}else say(`Літера ${c}.`)})}};
-    G.help=()=>{const i=S.v.findIndex(q=>!q.got&&q.c===c),n=ns[i];return n?{x:n.x-150>30?n.x-150:n.x+150,y:n.y+30,x2:n.x,y2:n.y}:null}};
+    G.todo=()=>{const L2=S.v.map((q,i)=>!q.got&&q.c===c&&ns[i]).filter(Boolean),n=L2[0];return n?[{x:n.x,y:n.y,r:74,v:L2.length*.31}]:[]};G.help=()=>{const i=S.v.findIndex(q=>!q.got&&q.c===c),n=ns[i];return n?{x:n.x-150>30?n.x-150:n.x+150,y:n.y+30,x2:n.x,y2:n.y}:null}};
   G.scene(p=>mead('lc',p?640:470)+posy(p?[[330,745],[520,770],[745,740],[500,985]]:[[520,560],[700,600],[1160,560],[-220,600],[1420,580],[-330,520],[1510,540]]),build);
   G.later(ask,350);
 }});
